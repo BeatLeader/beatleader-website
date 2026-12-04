@@ -33,8 +33,13 @@
 			title: 'Prolong access to your account without this prompt',
 			icon: 'fa-solid fa-server',
 		},
+		account: {
+			title: 'Use your account: profile colors, playlists, hit score configs, ReeSabers setup and live chat',
+			icon: 'fas fa-user-gear',
+		},
 	};
 
+	$: authorizeParams = [...searchParams.entries()].filter(([name]) => name !== '__RequestVerificationToken');
 	var clientFetchError = null;
 
 	function fetchClient(searchParams) {
@@ -135,11 +140,9 @@
 		</form>
 	{:else}
 		<form action={BL_API_URL + 'oauth2/authorize'} method="post">
-			<input type="hidden" name="client_id" value={searchParams.get('client_id')} />
-			<input type="hidden" name="scope" value={searchParams.get('scope')} />
-			<input type="hidden" name="response_type" value={searchParams.get('response_type')} />
-			<input type="hidden" name="redirect_uri" value={searchParams.get('redirect_uri')} />
-			<input type="hidden" name="state" value={searchParams.get('state')} />
+			{#each authorizeParams as [name, value]}
+				<input type="hidden" {name} {value} />
+			{/each}
 			<input type="hidden" name="__RequestVerificationToken" value={antiforgeryToken} />
 			<Button iconFa="fas fa-sign-in-alt" label="Authorize" type="submit" />
 		</form>
