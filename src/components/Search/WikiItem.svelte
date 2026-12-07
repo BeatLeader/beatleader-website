@@ -7,7 +7,7 @@
 
 	const dispatch = createEventDispatcher();
 
-	$: url = `https://beatleader.wiki/${item?.path}` ?? '';
+	$: url = item ? `https://beatleader.wiki/${item.locale}/${item.path}` : '';
 </script>
 
 {#if item}

@@ -13,6 +13,7 @@
 	const key = Symbol('wiki');
 
 	const ITEMS_PER_PAGE = 10;
+	const WIKI_SEARCH_URL = 'https://beatleader.wiki/_api/sites/86918001-4f2a-4cd5-8f6d-24f0241d5a8b/pages/search';
 
 	let filters = {
 		search: '',
@@ -25,7 +26,7 @@
 		switch (message?.type) {
 			case 'select':
 				if (message?.value?.id) {
-					navigate(`https://beatleader.wiki/${message.value.path}`);
+					navigate(`https://beatleader.wiki/${message.value.locale}/${message.value.path}`);
 					dispatch('close');
 				}
 				break;
@@ -33,25 +34,12 @@
 	}
 
 	async function fetchPage(filters, page = 1, itemsPerPage = ITEMS_PER_PAGE) {
-		return await fetch('https://beatleader.wiki/graphql', {
-			body: `{"query": "{pages {search(query: \\\"${filters.search}\\\") {results {path title}}}}"}`,
-			method: 'post',
-			headers: {
-				'Content-Type': 'application/json',
-			},
-		})
-			.then(b => b.json())
-			.then(response => {
-				const result = response?.data?.pages?.search?.results;
-				return {
-					metadata: {
-						page: 1,
-						total: result?.length ?? 0,
-						itemsPerPage: 5,
-					},
-					data: result ?? [],
-				};
-			});
+		const params = new URLSearchParams({query: filters.search, offset: (page - 1) * itemsPerPage, limit: itemsPerPage});
+		const response = await fetch(`${WIKI_SEARCH_URL}?${params}`).then(r => r.json());
+		return {
+			metadata: {page, total: response?.totalHits ?? 0, itemsPerPage},
+			data: response?.results ?? [],
+		};
 	}
 
 	$: if (value?.length) filters.search = value;
