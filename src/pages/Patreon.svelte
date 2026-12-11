@@ -156,8 +156,8 @@
 					</div>
 				{:else if patreoned}
 					<span>
-						Your account is linked to Patreon{#if patreonLink?.name}&nbsp;as <b>{patreonLink.name}</b>{/if}, but no active subscription was
-						found.<br /><br />
+						Your account is linked to Patreon{#if patreonLink?.name}&nbsp;as <b>{patreonLink.name}</b>{/if}, but no active
+						subscription was found.<br /><br />
 					</span>
 					<Button iconFa="fas fa-arrows-rotate" label="Refresh status" type="submit" on:click={() => account.refreshPatreon()} />
 					{#if !patreonLink?.role}
@@ -223,7 +223,9 @@
 					<div class="benefit-button-container">
 						<Button
 							iconFa="fas fa-download"
-							title={!loggedInPlayer || !isSupporter ? 'Log in on the top of the Page and Link Patreon' : 'Download Reesabers for 1.45.3'}
+							title={!loggedInPlayer || !isSupporter
+								? 'Log in on the top of the Page and Link Patreon'
+								: 'Download Reesabers for 1.45.3'}
 							label="Quest 1.45.3"
 							disabled={!loggedInPlayer || !isSupporter}
 							type="green"
@@ -231,7 +233,9 @@
 							onlyurl={true} />
 						<Button
 							iconFa="fas fa-download"
-							title={!loggedInPlayer || !isSupporter ? 'Log in on the top of the Page and Link Patreon' : 'Download Reesabers for 1.40.8'}
+							title={!loggedInPlayer || !isSupporter
+								? 'Log in on the top of the Page and Link Patreon'
+								: 'Download Reesabers for 1.40.8'}
 							label="Quest 1.40.8"
 							disabled={!loggedInPlayer || !isSupporter}
 							type="green"
@@ -270,7 +274,7 @@
 				{:else}
 					<div class="benefit-button-top-container">
 						<div class="benefit-button-container">
-							<span>PC (v0.4):</span>
+							<span>PC (v0.4.1):</span>
 							<Button
 								iconFa="fas fa-download"
 								title={!loggedInPlayer || !isSupporter
@@ -313,10 +317,12 @@
 								type="green" />
 						</div>
 						<div class="benefit-button-container">
-							<span>QUEST (0.4):</span>
+							<span>QUEST (0.4.1):</span>
 							<Button
 								iconFa="fas fa-download"
-								title={!loggedInPlayer || !isSupporter ? 'Log in on the top of the Page and Link Patreon' : 'Download Reesabers for 1.45.3'}
+								title={!loggedInPlayer || !isSupporter
+									? 'Log in on the top of the Page and Link Patreon'
+									: 'Download Reesabers for 1.45.3'}
 								label="Quest 1.45.3"
 								disabled={!loggedInPlayer || !isSupporter}
 								type="green"
@@ -324,7 +330,9 @@
 								onlyurl={true} />
 							<Button
 								iconFa="fas fa-download"
-								title={!loggedInPlayer || !isSupporter ? 'Log in on the top of the Page and Link Patreon' : 'Download Reesabers for 1.40.8'}
+								title={!loggedInPlayer || !isSupporter
+									? 'Log in on the top of the Page and Link Patreon'
+									: 'Download Reesabers for 1.40.8'}
 								label="Quest 1.40.8"
 								disabled={!loggedInPlayer || !isSupporter}
 								type="green"
@@ -433,7 +441,12 @@
 				<span>
 					Already a patron? Link your account here to receive patreon features for your tier.<br /><br />
 				</span>
-				<Button url={CURRENT_URL + '/supporting-project/link'} onlyurl={true} iconFa="fas fa-link" label="Link to patreon" type="submit" />
+				<Button
+					url={CURRENT_URL + '/supporting-project/link'}
+					onlyurl={true}
+					iconFa="fas fa-link"
+					label="Link to patreon"
+					type="submit" />
 				<span>
 					If you are not yet a patron, you can become one
 					<strong> <a class="inlineLink" href="https://www.patreon.com/beatleader">here</a></strong>
