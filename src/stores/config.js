@@ -94,6 +94,9 @@ export const DEFAULT_CONFIG = {
 		playlistsFiltersShown: true,
 		playlistsFiltersShownMobile: false,
 
+		presetsFiltersShown: true,
+		presetsFiltersShownMobile: false,
+
 		showFeaturedScoreOnScores: true,
 		showFiltersOnScores: true,
 		showFiltersOnScoresMobile: false,

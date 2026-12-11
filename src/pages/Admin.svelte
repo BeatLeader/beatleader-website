@@ -14,6 +14,7 @@
 	import PasswordResets from '../components/Admin/PasswordResets.svelte';
 	import ScoreDeletions from '../components/Admin/ScoreDeletions.svelte';
 	import NameHistoryRemovals from '../components/Admin/NameHistoryRemovals.svelte';
+	import StaffRoles from '../components/Admin/StaffRoles.svelte';
 
 	export let location;
 	export let initialType;
@@ -57,6 +58,7 @@
 			title: 'Player requests to remove a change from their name history, reviewed by Claude',
 			iconFa: 'fas fa-eraser',
 		},
+		{id: 'roles', label: 'Roles', title: 'Moderator and staff roles: who holds them and their history', iconFa: 'fas fa-user-tie'},
 	];
 	let sortValues = sortValues1;
 	let sortValue = sortValues[0];
@@ -89,6 +91,8 @@
 				<ScoreDeletions />
 			{:else if type == 'nameHistoryRemovals'}
 				<NameHistoryRemovals />
+			{:else if type == 'roles'}
+				<StaffRoles />
 			{/if}
 		</ContentBox>
 	</article>

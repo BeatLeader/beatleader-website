@@ -44,6 +44,11 @@
 		PlaylistsPage: () => import('./pages/Playlists.svelte'),
 		PlaylistPage: () => import('./pages/Playlist.svelte'),
 		FeaturedPlaylists: () => import('./pages/FeaturedPlaylists.svelte'),
+		PresetsPortal: () => import('./pages/PresetsPortal.svelte'),
+		PresetPage: () => import('./pages/PresetPage.svelte'),
+		PresetPublish: () => import('./pages/PresetPublish.svelte'),
+		PresetsModeration: () => import('./pages/PresetsModeration.svelte'),
+		ModerationPage: () => import('./pages/Moderation.svelte'),
 		SigninPage: () => import('./pages/SignIn.svelte'),
 		ResetPasswordPage: () => import('./pages/ResetPassword.svelte'),
 		OauthSignInPage: () => import('./pages/OauthSignIn.svelte'),
@@ -608,6 +613,31 @@
 					</Route>
 					<Route path="/playlist/:id" let:params>
 						{#await pageImports.PlaylistPage() then module}
+							<svelte:component this={module.default} id={params.id} />
+						{/await}
+					</Route>
+					<Route path="/reepresets/publish">
+						{#await pageImports.PresetPublish() then module}
+							<svelte:component this={module.default} />
+						{/await}
+					</Route>
+					<Route path="/reepresets/moderation">
+						{#await pageImports.PresetsModeration() then module}
+							<svelte:component this={module.default} />
+						{/await}
+					</Route>
+					<Route path="/moderation/*tab" let:params>
+						{#await pageImports.ModerationPage() then module}
+							<svelte:component this={module.default} tab={params.tab} />
+						{/await}
+					</Route>
+					<Route path="/reepresets/*page" let:params let:location>
+						{#await pageImports.PresetsPortal() then module}
+							<svelte:component this={module.default} page={params.page} {location} />
+						{/await}
+					</Route>
+					<Route path="/reepreset/:id" let:params>
+						{#await pageImports.PresetPage() then module}
 							<svelte:component this={module.default} id={params.id} />
 						{/await}
 					</Route>

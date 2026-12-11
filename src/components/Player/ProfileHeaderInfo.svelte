@@ -10,6 +10,8 @@
 	import ClanBadges from './ClanBadges.svelte';
 	import BanForm from './BanForm.svelte';
 	import BotStatusForm from './BotStatusForm.svelte';
+	import RestrictDialog from '../Moderation/RestrictDialog.svelte';
+	import {isModeratorRole} from '../../utils/moderation';
 	import ProfileChange from './ProfileChange.svelte';
 	import NameHistoryRemovalDialog from './NameHistoryRemovalDialog.svelte';
 	import {BL_API_URL} from '../../network/queues/beatleader/api-queue';
@@ -73,6 +75,7 @@
 
 	let showBanForm = false;
 	let showBotStatusForm = false;
+	let showRestrictForm = false;
 	let showChanges = false;
 
 	function onBotStatusFinished(e) {
@@ -133,6 +136,7 @@
 	$: loggedInPlayer = $account?.id;
 	$: isMain = playerId && $account?.id === playerId;
 	$: isAdmin = $account?.player?.role?.includes('admin');
+	$: isModerator = isModeratorRole($account?.player?.role);
 	$: canRedact = mayEdit && ((isMain && loggedInPlayer === playerId) || isAdmin || isBotOwner);
 	$: clanOrder = playerInfo?.clans?.map(c => c.tag).join(',');
 
@@ -211,7 +215,7 @@
 	$: hasPlayerPendingInvitation =
 		isUserFounderOfTheClan && !isPlayerClanMember && !!$account?.clan?.pendingInvites?.find(pId => pId === playerId);
 	$: fetchAliasRequest($account);
-	$: updateZIndex(invitationConfirmationType || showBanForm || showBotStatusForm);
+	$: updateZIndex(invitationConfirmationType || showBanForm || showBotStatusForm || showRestrictForm);
 	$: loadRemovals(showChanges, isMain, playerId);
 </script>
 
@@ -224,6 +228,12 @@
 {/if}
 {#if showBotStatusForm}
 	<BotStatusForm {playerId} botInfo={playerInfo?.botInfo} on:finished={onBotStatusFinished} />
+{/if}
+{#if showRestrictForm}
+	<RestrictDialog
+		player={{id: playerId, name: name ?? playerId}}
+		on:done={() => (showRestrictForm = false)}
+		on:cancel={() => (showRestrictForm = false)} />
 {/if}
 {#if invitationConfirmationType}
 	<Dialog
@@ -334,6 +344,15 @@
 				{/if}
 			</div>
 
+			{#if isModerator && loggedInPlayer != playerId}
+				<Button
+					cls="banButton"
+					title="Take away posting presets, comments or emotes"
+					label="Restrict"
+					iconFa="fas fa-user-lock"
+					type="lessdanger"
+					on:click={() => (showRestrictForm = true)} />
+			{/if}
 			{#if isAdmin && loggedInPlayer != playerId}
 				{#if playerInfo?.bot}
 					<Button
