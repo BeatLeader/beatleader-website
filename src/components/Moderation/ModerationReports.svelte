@@ -182,7 +182,7 @@
 		align-items: center;
 		padding: 0.6em;
 		border-radius: 10px;
-		background: #ffffff0a;
+		background: color-mix(in srgb, var(--textColor, white) 4%, transparent);
 	}
 
 	.report-target {
@@ -202,7 +202,7 @@
 		aspect-ratio: 16 / 9;
 		border-radius: 6px;
 		overflow: hidden;
-		background: #ffffff12;
+		background: color-mix(in srgb, var(--textColor, white) 7%, transparent);
 	}
 
 	.report-image img {
@@ -255,7 +255,7 @@
 		align-items: center;
 		gap: 0.5em;
 		padding-top: 0.5em;
-		border-top: 1px solid #ffffff14;
+		border-top: 1px solid color-mix(in srgb, var(--textColor, white) 8%, transparent);
 	}
 
 	.report-confirm input {

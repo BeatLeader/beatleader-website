@@ -64,9 +64,9 @@
 		width: 100%;
 		min-height: 3.2em;
 		padding: 0.5em 0.7em;
-		border: 1px solid #ffffff26;
+		border: 1px solid color-mix(in srgb, var(--textColor, white) 15%, transparent);
 		border-radius: 8px;
-		background: #0000004d;
+		background: rgb(0 0 0 / calc(30% * var(--presets-shade, 1)));
 		color: inherit;
 		font: inherit;
 		resize: vertical;
@@ -97,7 +97,7 @@
 
 	.composer-button {
 		padding: 0.35em 0.9em;
-		border: 1px solid #ffffff26;
+		border: 1px solid color-mix(in srgb, var(--textColor, white) 15%, transparent);
 		border-radius: 999px;
 		background: none;
 		color: inherit;

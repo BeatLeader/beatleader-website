@@ -97,10 +97,10 @@
 
 <div class="side-column" bind:this={column} bind:clientHeight={height} style:--side-gap="{gap}em">
 	{#if loading}
-		<div class="side-box side-loading"><Spinner /></div>
+		<div class="side-box content-box side-loading"><Spinner /></div>
 	{:else}
 		{#each sections as section}
-			<div class="side-box">
+			<div class="side-box content-box">
 				<h2 class="side-title" title={section.title}>{section.title}</h2>
 				<div class="side-list">
 					{#each section.items as item (item.id)}
@@ -159,7 +159,7 @@
 	.side-box {
 		padding: 0.8em;
 		border-radius: 12px;
-		background: rgb(26 26 26);
+		background: var(--foreground);
 		box-shadow: 0 2px 10px rgb(0 0 0 / 33%);
 	}
 
@@ -202,7 +202,7 @@
 	}
 
 	.side-preset:hover {
-		background-color: #ffffff12;
+		background-color: color-mix(in srgb, var(--textColor, white) 7%, transparent);
 		color: inherit;
 	}
 
@@ -217,7 +217,7 @@
 		border-radius: 6px;
 		overflow: hidden;
 		background: linear-gradient(135deg, #ff1f6b33, #1f8bff33);
-		color: #ffffff40;
+		color: color-mix(in srgb, var(--textColor, white) 25%, transparent);
 	}
 
 	.side-cover img,
@@ -251,7 +251,7 @@
 	.side-author,
 	.side-stats {
 		font-size: 0.8em;
-		color: #ffffffa3;
+		color: color-mix(in srgb, var(--textColor, white) 64%, transparent);
 	}
 
 	.side-stats {

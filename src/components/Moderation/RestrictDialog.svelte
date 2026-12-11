@@ -11,6 +11,12 @@
 	export let reportId = null;
 
 	const dispatch = createEventDispatcher();
+
+	function portal(node) {
+		document.body.appendChild(node);
+		return {destroy: () => node.remove()};
+	}
+
 	const notify = useNotify();
 
 	let available = null;
@@ -52,56 +58,60 @@
 	}
 </script>
 
-<Dialog
-	type="confirm"
-	title={player ? `Restrict ${player.name}` : 'Restrict a player'}
-	okButton={busy ? 'Restricting...' : 'Restrict'}
-	okButtonType="danger"
-	okButtonDisabled={!ready}
-	on:confirm={apply}
-	on:cancel={() => dispatch('cancel')}>
-	<div slot="content" class="restrict-form">
-		{#if available == null && !error}
-			<Spinner />
-		{:else if available}
-			{#if !player}
-				<label class="restrict-field">
-					<span>Player</span>
-					<input type="text" bind:value={playerInput} placeholder="ID, alias or profile link" />
-				</label>
-			{/if}
-
-			<div class="restrict-field">
-				<span>Can't</span>
-				{#each available as type}
-					<label class="restrict-option" title={type.description}>
-						<input type="checkbox" checked={selected.has(type.type)} on:change={() => toggle(type.type)} />
-						{type.name}
-						<small>{type.description}</small>
+<div use:portal>
+	<Dialog
+		type="confirm"
+		title={player ? `Restrict ${player.name}` : 'Restrict a player'}
+		okButton={busy ? 'Restricting...' : 'Restrict'}
+		okButtonType="danger"
+		okButtonDisabled={!ready}
+		on:confirm={apply}
+		on:cancel={() => dispatch('cancel')}>
+		<div slot="content" class="restrict-form">
+			{#if available == null && !error}
+				<Spinner />
+			{:else if available}
+				{#if !player}
+					<label class="restrict-field">
+						<span>Player</span>
+						<input type="text" bind:value={playerInput} placeholder="ID, alias or profile link" />
 					</label>
-				{/each}
-			</div>
+				{/if}
 
-			<div class="restrict-field">
-				<span>For</span>
-				<div class="restrict-durations">
-					{#each restrictionDurations as item}
-						<button class="restrict-duration" class:active={duration === item.value} on:click={() => (duration = item.value)}
-							>{item.label}</button>
+				<div class="restrict-field">
+					<span>Can't</span>
+					{#each available as type}
+						<label class="restrict-option" title={type.description}>
+							<input type="checkbox" checked={selected.has(type.type)} on:change={() => toggle(type.type)} />
+							{type.name}
+							<small>{type.description}</small>
+						</label>
 					{/each}
 				</div>
-			</div>
 
-			<label class="restrict-field">
-				<span>Reason</span>
-				<input type="text" bind:value={reason} maxlength="500" placeholder="Shown to the player and in the log" />
-			</label>
-		{/if}
-		{#if error}
-			<div class="restrict-error">{error}</div>
-		{/if}
-	</div>
-</Dialog>
+				<div class="restrict-field">
+					<span>For</span>
+					<div class="restrict-durations">
+						{#each restrictionDurations as item}
+							<button
+								class="restrict-duration"
+								class:active={duration === item.value}
+								on:click={() => (duration = item.value)}>{item.label}</button>
+						{/each}
+					</div>
+				</div>
+
+				<label class="restrict-field">
+					<span>Reason</span>
+					<input type="text" bind:value={reason} maxlength="500" placeholder="Shown to the player and in the log" />
+				</label>
+			{/if}
+			{#if error}
+				<div class="restrict-error">{error}</div>
+			{/if}
+		</div>
+	</Dialog>
+</div>
 
 <style>
 	.restrict-form {
@@ -140,9 +150,9 @@
 
 	.restrict-duration {
 		padding: 0.25em 0.7em;
-		border: 1px solid #ffffff26;
+		border: 1px solid color-mix(in srgb, var(--textColor, white) 15%, transparent);
 		border-radius: 999px;
-		background: #ffffff0d;
+		background: color-mix(in srgb, var(--textColor, white) 5%, transparent);
 		color: inherit;
 		cursor: pointer;
 	}
@@ -155,9 +165,9 @@
 	input[type='text'] {
 		width: 100%;
 		padding: 0.45em 0.7em;
-		border: 1px solid #ffffff26;
+		border: 1px solid color-mix(in srgb, var(--textColor, white) 15%, transparent);
 		border-radius: 8px;
-		background: #0000004d;
+		background: rgb(0 0 0 / calc(30% * var(--presets-shade, 1)));
 		color: inherit;
 		font: inherit;
 	}

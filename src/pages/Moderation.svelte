@@ -64,7 +64,7 @@
 		<div class="mod-message">Only moderators can see this page.</div>
 	{:else}
 		<Switcher values={tabs} value={current} on:change={e => navigate(`/moderation/${e.detail.id}`)} />
-		<div class="mod-box">
+		<div class="mod-box content-box">
 			<svelte:component this={current.panel} {info} />
 		</div>
 	{/if}
@@ -95,7 +95,7 @@
 		gap: 0.6em;
 		padding: 0.8em;
 		border-radius: 12px;
-		background: rgb(26 26 26);
+		background: var(--foreground);
 		box-shadow: 0 2px 10px rgb(0 0 0 / 33%);
 	}
 
@@ -125,9 +125,9 @@
 
 	.moderation-page :global(.mod-chip) {
 		padding: 0.25em 0.8em;
-		border: 1px solid #ffffff26;
+		border: 1px solid color-mix(in srgb, var(--textColor, white) 15%, transparent);
 		border-radius: 999px;
-		background: #ffffff0d;
+		background: color-mix(in srgb, var(--textColor, white) 5%, transparent);
 		color: inherit;
 		cursor: pointer;
 	}
@@ -148,7 +148,7 @@
 		align-items: center;
 		gap: 0.4em;
 		padding: 0.3em 0.8em;
-		border: 1px solid #ffffff26;
+		border: 1px solid color-mix(in srgb, var(--textColor, white) 15%, transparent);
 		border-radius: 8px;
 		background: none;
 		color: inherit;
@@ -164,7 +164,7 @@
 	}
 
 	.moderation-page :global(.mod-button:hover:not(:disabled)) {
-		background: #ffffff1a;
+		background: color-mix(in srgb, var(--textColor, white) 10%, transparent);
 	}
 
 	.moderation-page :global(.mod-button.primary) {
@@ -214,16 +214,16 @@
 	.moderation-page :global(.mod-table th),
 	.moderation-page :global(.mod-table td) {
 		padding: 0.4em 0.6em;
-		border-bottom: 1px solid #ffffff14;
+		border-bottom: 1px solid color-mix(in srgb, var(--textColor, white) 8%, transparent);
 		text-align: left;
 		vertical-align: middle;
 	}
 
 	.moderation-page :global(input[type='text']) {
 		padding: 0.4em 0.7em;
-		border: 1px solid #ffffff26;
+		border: 1px solid color-mix(in srgb, var(--textColor, white) 15%, transparent);
 		border-radius: 8px;
-		background: #0000004d;
+		background: rgb(0 0 0 / calc(30% * var(--presets-shade, 1)));
 		color: inherit;
 		font: inherit;
 	}

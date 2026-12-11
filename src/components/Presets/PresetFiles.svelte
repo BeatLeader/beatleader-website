@@ -78,7 +78,7 @@
 		gap: 0.6em;
 		padding: 0.45em 0.6em;
 		border-radius: 8px;
-		background: #ffffff0d;
+		background: color-mix(in srgb, var(--textColor, white) 5%, transparent);
 	}
 
 	.preset-file-info {
@@ -115,7 +115,7 @@
 	.preset-file-preview {
 		width: 2.1em;
 		height: 2.1em;
-		border: 1px solid #ffffff26;
+		border: 1px solid color-mix(in srgb, var(--textColor, white) 15%, transparent);
 		border-radius: 6px;
 		background: none;
 		color: inherit;
@@ -123,7 +123,7 @@
 	}
 
 	.preset-file-preview:hover {
-		background: #ffffff1a;
+		background: color-mix(in srgb, var(--textColor, white) 10%, transparent);
 	}
 
 	.preset-file-download {

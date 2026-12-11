@@ -56,14 +56,14 @@
 	.markdown :global(blockquote) {
 		margin: 0 0 0.3em;
 		padding-left: 0.7em;
-		border-left: 3px solid #ffffff40;
+		border-left: 3px solid color-mix(in srgb, var(--textColor, white) 25%, transparent);
 		opacity: 0.85;
 	}
 
 	.markdown :global(code) {
 		padding: 0.1em 0.3em;
 		border-radius: 4px;
-		background: #ffffff1a;
+		background: color-mix(in srgb, var(--textColor, white) 10%, transparent);
 		font-size: 0.9em;
 	}
 
@@ -71,7 +71,7 @@
 		margin: 0 0 0.6em;
 		padding: 0.6em;
 		border-radius: 6px;
-		background: #0000004d;
+		background: rgb(0 0 0 / calc(30% * var(--presets-shade, 1)));
 		overflow-x: auto;
 	}
 
@@ -82,14 +82,14 @@
 
 	.markdown :global(.md-spoiler) {
 		border-radius: 4px;
-		background: #ffffff33;
+		background: color-mix(in srgb, var(--textColor, white) 20%, transparent);
 		color: transparent;
 		cursor: pointer;
 	}
 
 	.markdown :global(.md-spoiler:hover),
 	.markdown :global(.md-spoiler:focus) {
-		background: #ffffff1a;
+		background: color-mix(in srgb, var(--textColor, white) 10%, transparent);
 		color: inherit;
 	}
 </style>

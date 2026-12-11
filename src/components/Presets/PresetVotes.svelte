@@ -81,9 +81,12 @@
 		gap: 0.45em;
 		min-width: 4.2em;
 		padding: 0.35em 0.75em;
-		border: 2px solid #ffffff2e;
+		border: 2px solid color-mix(in srgb, var(--textColor, white) 18%, transparent);
 		border-radius: 10px;
-		background: linear-gradient(rgb(26 26 26 / 65%), rgb(16 16 16 / 79%));
+		background: linear-gradient(
+			rgb(26 26 26 / calc(65% * var(--presets-shade, 1))),
+			rgb(16 16 16 / calc(79% * var(--presets-shade, 1)))
+		);
 		color: aliceblue;
 		font-family: inherit;
 		font-size: 1em;
@@ -102,7 +105,7 @@
 	}
 
 	.vote-button:not(:disabled):hover {
-		border-color: #ffffff66;
+		border-color: color-mix(in srgb, var(--textColor, white) 40%, transparent);
 	}
 
 	.vote-button:not(:disabled):active {
@@ -115,12 +118,12 @@
 
 	.vote-button.up.active {
 		border-color: #3fb950;
-		background: color-mix(in srgb, #3fb950 22%, rgb(16 16 16 / 79%));
+		background: color-mix(in srgb, #3fb950 22%, rgb(16 16 16 / calc(79% * var(--presets-shade, 1))));
 	}
 
 	.vote-button.down.active {
 		border-color: #f85149;
-		background: color-mix(in srgb, #f85149 22%, rgb(16 16 16 / 79%));
+		background: color-mix(in srgb, #f85149 22%, rgb(16 16 16 / calc(79% * var(--presets-shade, 1))));
 	}
 
 	.vote-ratio {
@@ -131,7 +134,7 @@
 	}
 
 	.vote-ratio.empty {
-		background: #ffffff1f;
+		background: color-mix(in srgb, var(--textColor, white) 12%, transparent);
 	}
 
 	.vote-ratio-up {

@@ -60,7 +60,7 @@
 	{:else if !entries.length}
 		<div class="log-message">Nothing moderated yet.</div>
 	{:else}
-		<div class="log-box">
+		<div class="log-box content-box">
 			<table class="log-table">
 				<thead>
 					<tr><th>When</th><th>Who</th><th>Action</th><th>Preset</th><th>Reason</th><th>Content</th></tr>
@@ -136,7 +136,7 @@
 		overflow-x: auto;
 		padding: 0.6em;
 		border-radius: 12px;
-		background: rgb(26 26 26);
+		background: var(--foreground);
 	}
 
 	.log-table {
@@ -148,7 +148,7 @@
 	.log-table th,
 	.log-table td {
 		padding: 0.4em 0.6em;
-		border-bottom: 1px solid #ffffff14;
+		border-bottom: 1px solid color-mix(in srgb, var(--textColor, white) 8%, transparent);
 		text-align: left;
 		vertical-align: top;
 	}

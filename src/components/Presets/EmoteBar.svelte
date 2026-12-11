@@ -114,9 +114,9 @@
 		height: 2.1em;
 		margin: 0 0.3em 0.3em 0;
 		padding: 0 0.55em;
-		border: 1px solid #ffffff1f;
+		border: 1px solid color-mix(in srgb, var(--textColor, white) 12%, transparent);
 		border-radius: 999px;
-		background: #00000059;
+		background: rgb(0 0 0 / calc(35% * var(--presets-shade, 1)));
 		color: inherit;
 		font-size: 0.95em;
 		white-space: nowrap;
@@ -133,7 +133,7 @@
 	}
 
 	.emote-button:not(:disabled):hover {
-		background: #ffffff24;
+		background: color-mix(in srgb, var(--textColor, white) 14%, transparent);
 	}
 
 	.emote-button:not(:disabled):active {
@@ -176,7 +176,7 @@
 
 	.emote-button.placeholder {
 		gap: 0.15em;
-		color: #ffffff8c;
+		color: color-mix(in srgb, var(--textColor, white) 55%, transparent);
 	}
 
 	.placeholder-plus {

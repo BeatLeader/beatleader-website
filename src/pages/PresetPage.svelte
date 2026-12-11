@@ -233,7 +233,7 @@
 		{/if}
 
 		{#if confirming}
-			<div class="preset-box preset-confirm">
+			<div class="preset-box content-box preset-confirm">
 				<span>{confirmText(confirming, preset)}</span>
 				{#if !isOwner && confirming !== 'leave'}
 					<input type="text" placeholder="Reason (shown to the owner and in the log)" maxlength="500" bind:value={reason} />
@@ -258,7 +258,7 @@
 				on:cancel={() => load(preset.id)} />
 		{:else}
 			<div class="preset-body">
-				<div class="preset-main">
+				<div class="preset-main content-box">
 					{#key preset.id}
 						<div bind:this={galleryElement}>
 							<PresetGallery bind:this={gallery} {preset} />
@@ -289,12 +289,12 @@
 				</aside>
 			</div>
 
-			<div class="preset-box">
+			<div class="preset-box content-box">
 				<h2 class="preset-box-title">Download</h2>
 				<PresetFiles {preset} onPreview={showVariant} />
 			</div>
 
-			<div class="preset-box">
+			<div class="preset-box content-box">
 				<PresetComments presetId={preset.id} ownerId={preset.owner.id} {currentId} canRestrict={preset.canModerate} />
 			</div>
 		{/if}
@@ -380,7 +380,7 @@
 	.preset-box {
 		padding: 0.8em;
 		border-radius: 12px;
-		background: rgb(26 26 26);
+		background: var(--foreground);
 		box-shadow: 0 2px 10px rgb(0 0 0 / 33%);
 	}
 
@@ -393,7 +393,7 @@
 
 	.preset-description {
 		padding-top: 0.7em;
-		border-top: 1px solid #ffffff14;
+		border-top: 1px solid color-mix(in srgb, var(--textColor, white) 8%, transparent);
 	}
 
 	.description-clamp {
@@ -448,9 +448,9 @@
 
 	.preset-confirm input {
 		padding: 0.4em 0.6em;
-		border: 1px solid #ffffff26;
+		border: 1px solid color-mix(in srgb, var(--textColor, white) 15%, transparent);
 		border-radius: 6px;
-		background: #0000004d;
+		background: rgb(0 0 0 / calc(30% * var(--presets-shade, 1)));
 		color: inherit;
 	}
 

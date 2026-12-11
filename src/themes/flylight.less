@@ -94,6 +94,8 @@
 :root {
   --background: #f7f7f7 !important;
   --ppColour: #8992e8 !important;
+  --presets-shade: 0.2;
+  --presets-popup: var(--foreground);
 }
 
 * {
@@ -1682,4 +1684,12 @@ a.button:active { --bg-color: var(--selected) !important; }
 
 .profile-info-container .name-and-details{
   color: #eeeeee !important;
+}
+
+.preset-card {
+  --preset-card-background: var(--foreground);
+  --preset-card-color: var(--textColor);
+  --preset-card-border: 1px solid var(--row-separator);
+  --preset-card-shadow: var(--box-shadow-s);
+  --preset-card-glow: 0;
 }

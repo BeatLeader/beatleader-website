@@ -279,7 +279,7 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
-	class="preset-editor"
+	class="preset-editor content-box"
 	class:drag-over={dragOver}
 	on:dragover|preventDefault={() => (dragOver = true)}
 	on:dragleave={e => !e.currentTarget.contains(e.relatedTarget) && (dragOver = false)}
@@ -506,7 +506,7 @@
 		gap: 1.1em;
 		padding: 1em;
 		border-radius: 12px;
-		background: rgb(26 26 26);
+		background: var(--foreground);
 		outline: 2px dashed transparent;
 		transition: outline-color 0.15s;
 	}
@@ -538,9 +538,9 @@
 	textarea {
 		width: 100%;
 		padding: 0.5em 0.7em;
-		border: 1px solid #ffffff26;
+		border: 1px solid color-mix(in srgb, var(--textColor, white) 15%, transparent);
 		border-radius: 8px;
-		background: #0000004d;
+		background: rgb(0 0 0 / calc(30% * var(--presets-shade, 1)));
 		color: inherit;
 		font: inherit;
 	}
@@ -564,7 +564,7 @@
 	.editor-preview {
 		min-height: 6em;
 		padding: 0.6em 0.8em;
-		border: 1px solid #ffffff1a;
+		border: 1px solid color-mix(in srgb, var(--textColor, white) 10%, transparent);
 		border-radius: 8px;
 	}
 
@@ -585,7 +585,7 @@
 	}
 
 	.editor-tabs button.active {
-		background: #ffffff1a;
+		background: color-mix(in srgb, var(--textColor, white) 10%, transparent);
 		opacity: 1;
 	}
 
@@ -601,7 +601,7 @@
 		gap: 0.5em;
 		padding: 0.35em 0.5em;
 		border-radius: 8px;
-		background: #ffffff0d;
+		background: color-mix(in srgb, var(--textColor, white) 5%, transparent);
 	}
 
 	.editor-row-icon {
@@ -629,7 +629,7 @@
 		width: 2em;
 		height: 2em;
 		flex-shrink: 0;
-		border: 1px solid #ffffff1f;
+		border: 1px solid color-mix(in srgb, var(--textColor, white) 12%, transparent);
 		border-radius: 6px;
 		background: none;
 		color: inherit;
@@ -637,7 +637,7 @@
 	}
 
 	.editor-icon-button:hover:not(:disabled) {
-		background: #ffffff1a;
+		background: color-mix(in srgb, var(--textColor, white) 10%, transparent);
 	}
 
 	.editor-icon-button.danger:hover:not(:disabled) {
@@ -710,7 +710,7 @@
 
 	.editor-add,
 	.editor-add-media {
-		border: 1px dashed #ffffff40;
+		border: 1px dashed color-mix(in srgb, var(--textColor, white) 25%, transparent);
 		background: none;
 		color: inherit;
 		cursor: pointer;
@@ -776,9 +776,9 @@
 		gap: 0.4em;
 		font-family: inherit;
 		padding: 0.3em 0.75em;
-		border: 1px solid #ffffff26;
+		border: 1px solid color-mix(in srgb, var(--textColor, white) 15%, transparent);
 		border-radius: 999px;
-		background: #ffffff0d;
+		background: color-mix(in srgb, var(--textColor, white) 5%, transparent);
 		color: inherit;
 		cursor: pointer;
 	}
@@ -798,7 +798,7 @@
 	.editor-progress {
 		height: 6px;
 		border-radius: 3px;
-		background: #ffffff1a;
+		background: color-mix(in srgb, var(--textColor, white) 10%, transparent);
 		overflow: hidden;
 	}
 
@@ -816,7 +816,7 @@
 
 	.editor-button {
 		padding: 0.55em 1.3em;
-		border: 1px solid #ffffff26;
+		border: 1px solid color-mix(in srgb, var(--textColor, white) 15%, transparent);
 		border-radius: 999px;
 		background: none;
 		color: inherit;

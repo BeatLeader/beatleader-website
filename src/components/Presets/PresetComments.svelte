@@ -166,7 +166,7 @@
 	.comments-login {
 		padding: 0.5em 0.8em;
 		border-radius: 8px;
-		background: #ffffff0d;
+		background: color-mix(in srgb, var(--textColor, white) 5%, transparent);
 		font-size: 0.9em;
 	}
 

@@ -335,7 +335,7 @@
 		flex-direction: column;
 		aspect-ratio: 1;
 		min-width: 0;
-		color: var(--textColor, #fff);
+		color: var(--preset-card-color, #fff);
 	}
 
 	.preset-card.raised {
@@ -350,14 +350,17 @@
 		bottom: calc(-1 * var(--dropdown-height));
 		border-radius: 12px;
 		overflow: hidden;
-		background-color: black;
-		box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+		border: var(--preset-card-border, none);
+		background-color: var(--preset-card-background, black);
+		backdrop-filter: var(--preset-card-backdrop, none);
+		-webkit-backdrop-filter: var(--preset-card-backdrop, none);
+		box-shadow: var(--preset-card-shadow, 0 4px 10px rgba(0, 0, 0, 0.4));
 		transition: box-shadow 0.3s ease;
 		pointer-events: none;
 	}
 
 	.preset-card.raised .card-surface {
-		box-shadow: 0 6px 18px rgba(0, 0, 0, 0.85);
+		box-shadow: 0 6px 18px rgb(0 0 0 / calc(85% * var(--presets-shade, 1)));
 	}
 
 	.cinematics-canvas {
@@ -367,6 +370,7 @@
 		right: 0.6em;
 		filter: blur(2.2em) opacity(0.9) saturate(90%);
 		transform: scale(1.4) translateZ(0);
+		opacity: var(--preset-card-glow, 1);
 	}
 
 	.cinematics-image {
@@ -400,6 +404,7 @@
 		border-radius: 8px;
 		overflow: hidden;
 		background: #222;
+		color: #fff;
 	}
 
 	.preset-cover.scrubbable {
@@ -541,7 +546,7 @@
 
 	.preset-name {
 		max-width: 100%;
-		color: #ffffffcc;
+		color: color-mix(in srgb, var(--preset-card-color, #fff) 80%, transparent);
 		font-weight: 600;
 		font-size: 1.2em;
 		white-space: nowrap;
@@ -556,9 +561,9 @@
 		max-width: 100%;
 		padding: 0.15em 0.45em 0.15em 0.2em;
 		border-radius: 0.6em;
-		background-color: #20202073;
+		background-color: rgb(32 32 32 / calc(45% * var(--presets-shade, 1)));
 		font-size: 0.85em;
-		color: #ffffffd9;
+		color: color-mix(in srgb, var(--preset-card-color, #fff) 85%, transparent);
 	}
 
 	.preset-author span {
@@ -587,7 +592,7 @@
 		gap: 0.5em;
 		padding: 0.45em 0.7em;
 		border-radius: 0 0 12px 12px;
-		background-color: #0000004f;
+		background-color: rgb(0 0 0 / calc(31% * var(--presets-shade, 1)));
 		font-size: 0.9em;
 	}
 
@@ -603,7 +608,7 @@
 	}
 
 	.preset-numbers {
-		color: #ffffffb3;
+		color: color-mix(in srgb, var(--preset-card-color, #fff) 70%, transparent);
 	}
 
 	.preset-numbers i {
@@ -677,15 +682,15 @@
 		gap: 0.5em;
 		padding: 0.35em 0.6em;
 		border-radius: 12px;
-		background-color: #00000069;
-		color: var(--textColor, #fff);
+		background-color: rgb(0 0 0 / calc(41% * var(--presets-shade, 1)));
+		color: var(--preset-card-color, #fff);
 		font-size: 0.85em;
 		transition: background-color 0.15s;
 	}
 
 	.dropdown-file:hover {
-		background-color: #474747a1;
-		color: var(--textColor, #fff);
+		background-color: rgb(71 71 71 / calc(63% * var(--presets-shade, 1)));
+		color: var(--preset-card-color, #fff);
 	}
 
 	.df-icon {
@@ -705,7 +710,7 @@
 
 	.df-size {
 		flex: none;
-		color: #ffffff8c;
+		color: color-mix(in srgb, var(--preset-card-color, #fff) 55%, transparent);
 		font-size: 0.9em;
 	}
 

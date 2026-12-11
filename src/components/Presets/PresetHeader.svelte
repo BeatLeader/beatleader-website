@@ -79,7 +79,7 @@
 	}
 </script>
 
-<div class="preset-header-box">
+<div class="preset-header-box leaderboard-header-box">
 	<div class="pr-header">
 		<div class="cinematics">
 			<div class="cinematics-canvas" class:placeholder={!stillLink && !coverImage}>
@@ -283,6 +283,10 @@
 		z-index: 1;
 	}
 
+	.preset-header-box.leaderboard-header-box {
+		margin: 0 !important;
+	}
+
 	.pr-header {
 		position: relative;
 		display: flex;
@@ -375,12 +379,12 @@
 		gap: 0.25em;
 		padding: 0.3em 0.5em 0.3em 0.3em;
 		border-radius: 0.6em;
-		color: white !important;
-		background-color: #20202073;
+		color: var(--textColor, white) !important;
+		background-color: rgb(32 32 32 / calc(45% * var(--presets-shade, 1)));
 	}
 
 	.owner-pill:hover {
-		background-color: #474747a1;
+		background-color: rgb(71 71 71 / calc(63% * var(--presets-shade, 1)));
 	}
 
 	.owner-pill img {
@@ -402,8 +406,11 @@
 		padding: 0.3em 0.5em;
 		border: 2px solid var(--status-color);
 		border-radius: 10px;
-		background: linear-gradient(rgb(26 26 26 / 65%), rgb(16 16 16 / 79%));
-		color: aliceblue !important;
+		background: linear-gradient(
+			rgb(26 26 26 / calc(65% * var(--presets-shade, 1))),
+			rgb(16 16 16 / calc(79% * var(--presets-shade, 1)))
+		);
+		color: var(--textColor, aliceblue) !important;
 		font-size: small;
 		line-height: 1.5;
 	}
@@ -415,7 +422,7 @@
 
 	a.pr-status:hover,
 	button.pr-status:hover {
-		background: color-mix(in srgb, var(--status-color) 18%, rgb(16 16 16 / 79%));
+		background: color-mix(in srgb, var(--status-color) 18%, rgb(16 16 16 / calc(79% * var(--presets-shade, 1))));
 	}
 
 	.pr-dates {

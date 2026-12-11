@@ -382,7 +382,7 @@
 		padding: 0 0.6em;
 		border-radius: 0.45em;
 		border: 1px solid var(--dimmed);
-		background-color: rgba(0, 0, 0, 0.25);
+		background-color: rgb(0 0 0 / calc(25% * var(--presets-shade, 1)));
 		color: inherit;
 		font-size: 0.9em;
 	}

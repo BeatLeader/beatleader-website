@@ -207,7 +207,7 @@
 			<TabSwitcher values={tabOptions} value={currentTab} on:change={e => onTabChanged(e.detail)} />
 		</div>
 
-		<div class="list-box">
+		<div class="list-box content-box">
 			<div class="list-toolbar">
 				<div class="toolbar-actions">
 					{#if loggedIn}
@@ -405,7 +405,7 @@
 		margin: 0 10px 16px;
 		padding: 0.6em 0.8em 0.4em;
 		border-radius: 0 12px 12px 12px;
-		background: rgb(26 26 26);
+		background: var(--foreground);
 		box-shadow: 0 2px 10px rgb(0 0 0 / 33%);
 	}
 
@@ -437,7 +437,7 @@
 	}
 
 	.presets-count {
-		color: #ffffff8c;
+		color: color-mix(in srgb, var(--textColor, white) 55%, transparent);
 		font-size: 0.9em;
 	}
 

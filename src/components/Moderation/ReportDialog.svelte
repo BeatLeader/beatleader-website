@@ -11,6 +11,12 @@
 	export let targetName = '';
 
 	const dispatch = createEventDispatcher();
+
+	function portal(node) {
+		document.body.appendChild(node);
+		return {destroy: () => node.remove()};
+	}
+
 	const notify = useNotify();
 
 	let reasons = null;
@@ -42,38 +48,40 @@
 	}
 </script>
 
-<Dialog
-	type="confirm"
-	title={targetName ? `Report ${targetName}` : 'Report'}
-	okButton={busy ? 'Sending...' : 'Report'}
-	okButtonType="danger"
-	okButtonDisabled={!ready}
-	on:confirm={send}
-	on:cancel={() => dispatch('cancel')}>
-	<div slot="content" class="report-form">
-		{#if reasons == null && !error}
-			<Spinner />
-		{:else if reasons}
-			<div class="report-reasons">
-				{#each reasons as item}
-					<label class="report-reason">
-						<input type="radio" name="report-reason" value={item.reason} bind:group={reason} />
-						{item.name}
-					</label>
-				{/each}
-			</div>
-			<textarea
-				bind:value={details}
-				maxlength="1000"
-				rows="3"
-				placeholder={other ? "What's wrong with it?" : 'Anything moderators should know (optional)'}></textarea>
-			<small class="report-note">Only moderators see reports. Reporting again updates your report.</small>
-		{/if}
-		{#if error}
-			<div class="report-error">{error}</div>
-		{/if}
-	</div>
-</Dialog>
+<div use:portal>
+	<Dialog
+		type="confirm"
+		title={targetName ? `Report ${targetName}` : 'Report'}
+		okButton={busy ? 'Sending...' : 'Report'}
+		okButtonType="danger"
+		okButtonDisabled={!ready}
+		on:confirm={send}
+		on:cancel={() => dispatch('cancel')}>
+		<div slot="content" class="report-form">
+			{#if reasons == null && !error}
+				<Spinner />
+			{:else if reasons}
+				<div class="report-reasons">
+					{#each reasons as item}
+						<label class="report-reason">
+							<input type="radio" name="report-reason" value={item.reason} bind:group={reason} />
+							{item.name}
+						</label>
+					{/each}
+				</div>
+				<textarea
+					bind:value={details}
+					maxlength="1000"
+					rows="3"
+					placeholder={other ? "What's wrong with it?" : 'Anything moderators should know (optional)'}></textarea>
+				<small class="report-note">Only moderators see reports. Reporting again updates your report.</small>
+			{/if}
+			{#if error}
+				<div class="report-error">{error}</div>
+			{/if}
+		</div>
+	</Dialog>
+</div>
 
 <style>
 	.report-form {
@@ -99,9 +107,9 @@
 	textarea {
 		width: 100%;
 		padding: 0.5em 0.7em;
-		border: 1px solid #ffffff26;
+		border: 1px solid color-mix(in srgb, var(--textColor, white) 15%, transparent);
 		border-radius: 8px;
-		background: #0000004d;
+		background: rgb(0 0 0 / calc(30% * var(--presets-shade, 1)));
 		color: inherit;
 		font: inherit;
 		resize: vertical;

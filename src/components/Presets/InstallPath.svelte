@@ -25,16 +25,16 @@
 		gap: 0.2em;
 		max-width: 100%;
 		padding: 0.1em 0.2em 0.1em 0.5em;
-		border: 1px solid #ffffff26;
+		border: 1px solid color-mix(in srgb, var(--textColor, white) 15%, transparent);
 		border-radius: 6px;
-		background: #00000066;
+		background: rgb(0 0 0 / calc(40% * var(--presets-shade, 1)));
 		vertical-align: middle;
 	}
 
 	.install-path code {
 		padding: 0;
 		background: none;
-		color: #fff;
+		color: inherit;
 		font-size: 0.95em;
 		overflow-wrap: anywhere;
 	}

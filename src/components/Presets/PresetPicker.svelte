@@ -160,9 +160,9 @@
 		align-items: center;
 		gap: 0.5em;
 		padding: 0 0.7em;
-		border: 1px solid #ffffff26;
+		border: 1px solid color-mix(in srgb, var(--textColor, white) 15%, transparent);
 		border-radius: 8px;
-		background: #0000004d;
+		background: rgb(0 0 0 / calc(30% * var(--presets-shade, 1)));
 	}
 
 	.search:focus-within {
@@ -205,9 +205,9 @@
 		max-height: 22em;
 		padding: 0.3em;
 		overflow-y: auto;
-		border: 1px solid #ffffff26;
+		border: 1px solid color-mix(in srgb, var(--textColor, white) 15%, transparent);
 		border-radius: 8px;
-		background: rgb(26 26 26);
+		background: var(--presets-popup, rgb(26 26 26));
 		box-shadow: 0 6px 20px rgb(0 0 0 / 50%);
 	}
 
@@ -230,14 +230,14 @@
 	}
 
 	.result.active {
-		background: #ffffff14;
+		background: color-mix(in srgb, var(--textColor, white) 8%, transparent);
 	}
 
 	.picked {
 		padding: 0.35em 0.4em 0.35em 0.35em;
-		border: 1px solid #ffffff26;
+		border: 1px solid color-mix(in srgb, var(--textColor, white) 15%, transparent);
 		border-radius: 8px;
-		background: #0000004d;
+		background: rgb(0 0 0 / calc(30% * var(--presets-shade, 1)));
 	}
 
 	.thumb {
@@ -250,7 +250,7 @@
 		border-radius: 5px;
 		overflow: hidden;
 		background: linear-gradient(135deg, #ff1f6b33, #1f8bff33);
-		color: #ffffff40;
+		color: color-mix(in srgb, var(--textColor, white) 25%, transparent);
 	}
 
 	.thumb img {
@@ -285,7 +285,7 @@
 		gap: 0.6em;
 		overflow: hidden;
 		font-size: 0.8em;
-		color: #ffffffa3;
+		color: color-mix(in srgb, var(--textColor, white) 64%, transparent);
 		white-space: nowrap;
 	}
 
@@ -318,6 +318,6 @@
 
 	.clear:hover {
 		opacity: 1;
-		background: #ffffff14;
+		background: color-mix(in srgb, var(--textColor, white) 8%, transparent);
 	}
 </style>

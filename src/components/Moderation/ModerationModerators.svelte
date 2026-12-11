@@ -111,7 +111,7 @@
 		gap: 0.5em;
 		padding: 0.7em;
 		border-radius: 10px;
-		background: #ffffff0a;
+		background: color-mix(in srgb, var(--textColor, white) 4%, transparent);
 	}
 
 	.mod-area-title {
@@ -133,7 +133,7 @@
 		gap: 0.4em;
 		padding: 0.2em 0.3em 0.2em 0.25em;
 		border-radius: 999px;
-		background: #ffffff12;
+		background: color-mix(in srgb, var(--textColor, white) 7%, transparent);
 	}
 
 	.mod-person img {

@@ -210,7 +210,7 @@
 		left: 50%;
 		width: 2px;
 		transform: translateX(-50%);
-		background: #ffffff1f;
+		background: color-mix(in srgb, var(--textColor, white) 12%, transparent);
 		border-radius: 1px;
 	}
 
@@ -307,9 +307,9 @@
 		flex: 1;
 		min-width: 12em;
 		padding: 0.3em 0.6em;
-		border: 1px solid #ffffff26;
+		border: 1px solid color-mix(in srgb, var(--textColor, white) 15%, transparent);
 		border-radius: 6px;
-		background: #0000004d;
+		background: rgb(0 0 0 / calc(30% * var(--presets-shade, 1)));
 		color: inherit;
 	}
 
@@ -343,7 +343,7 @@
 	.vote:not(:disabled):hover,
 	.comment-action:hover {
 		opacity: 1;
-		background: #ffffff14;
+		background: color-mix(in srgb, var(--textColor, white) 8%, transparent);
 	}
 
 	.vote:disabled {
