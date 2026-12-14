@@ -229,12 +229,17 @@
 					<br />
 				{/each}
 				<br />
-				Every bot replay is replayed by the game simulator on upload: the note events and the score come from the sabers' movements
-				on the map, not from what the bot wrote, and the replay is saved that way. OST maps can't be simulated, so bots can't post
-				on them. <br /> <br />
+				Every bot replay is replayed by the game simulator on upload: the note events and the score come from the sabers' movements on
+				the map, not from what the bot wrote, and the replay is saved that way. OST maps can't be simulated, so bots can't post on them.
+				<br /> <br />
 				<b>
-					Pick the category honestly: a Human-like bot MUST have realistic movements in the replay. Bots in the wrong category will
-					be moved or deleted. Admins can mark bots they checked as Verified, changing the category removes it.</b>
+					Pick the category honestly: a Human-like bot MUST have realistic movements in the replay. Bots in the wrong category
+					will be moved or deleted. Admins can mark bots they checked as Verified, changing the category removes it.</b>
+				<br /> <br />
+				<b>
+					Uploading replays of other players or bots is NOT ALLOWED. Re-posting someone else's replays in any form will lead to an
+					account ban(replay modification, stitching replays, etc also count). Your bot MUST generate NEW movements by itself,
+					even if it is trained on real data.</b>
 			</p>
 
 			{#if bots}
