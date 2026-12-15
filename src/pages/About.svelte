@@ -178,7 +178,7 @@
 			</div>
 			<div class="member">
 				<img src="https://cdn.assets.beatleader.com/76561198051924392R48.png" alt="Light Ai" /><a href="/u/76561198051924392">Light Ai</a>
-				<p class="memberTitle">absolutely not a vocaloid addict</p>
+				<p class="memberTitle">absolutely not a kamitsubaki addict</p>
 				<p class="memberDescription">Quality specialist and rePlayed creator</p>
 			</div>
 		</section>

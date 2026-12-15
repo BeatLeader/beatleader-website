@@ -109,7 +109,8 @@
 							<span class="icon beatsavior-icon" title="BeatSavior" />
 							<span>BeatSavior</span>
 						</a>
-						<a class="source" href="https://github.com/Umbranoxio/chroviewer/" target="_blank" rel="noreferrer" style="align-self: center">
+						<a class="source" href="https://github.com/Umbranoxio/chroviewer/" target="_blank" rel="noreferrer">
+							<img src="/assets/chroviewer-logo.svg" title="ChroViewer" class="icon" alt="ChroViewer Logo" />
 							<span>ChroViewer</span>
 						</a>
 					</div>
