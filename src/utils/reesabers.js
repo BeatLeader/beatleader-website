@@ -1,4 +1,4 @@
-import {writable} from 'svelte/store';
+import {derived, get, writable} from 'svelte/store';
 import {BL_API_URL} from '../network/queues/beatleader/api-queue';
 
 export const presetParts = [
@@ -17,6 +17,7 @@ export const presetTags = [
 	{bit: 1 << 2, key: 'gpuheavy', label: 'GPU heavy', iconFa: 'fas fa-fire-flame-curved'},
 	{bit: 1 << 3, key: 'recreation', label: 'Recreation', iconFa: 'fas fa-clone'},
 	{bit: 1 << 4, key: 'scenery', label: 'Scenery', iconFa: 'fas fa-mountain'},
+	{bit: 1 << 5, key: 'modifieddefault', label: 'Modified default', iconFa: 'fas fa-sliders'},
 ];
 
 export const rootTypeNames = [
@@ -46,6 +47,96 @@ export function loadPresetEmotes() {
 		.catch(() => (emotesRequest = null));
 	return emotesRequest;
 }
+
+export const customEmotes = writable([], () => {
+	loadCustomEmotes().catch(() => {});
+});
+
+export const customEmotesByName = derived(customEmotes, emotes => new Map(emotes.map(emote => [emote.name.toLowerCase(), emote])));
+
+let customEmotesRequest = null;
+
+export function loadCustomEmotes(force = false) {
+	if (force) customEmotesRequest = null;
+	customEmotesRequest ??= reeApi('GET', 'reepresets/customemotes')
+		.then(emotes => customEmotes.set(emotes ?? []))
+		.catch(e => {
+			customEmotesRequest = null;
+			throw e;
+		});
+	return customEmotesRequest;
+}
+
+export function filterEmotes(emotes, query, limit = Infinity) {
+	const q = query.trim().toLowerCase().replace(/:/g, '');
+	if (!q) return emotes.slice(0, limit);
+	return emotes
+		.map(emote => ({emote, at: emote.name.toLowerCase().indexOf(q)}))
+		.filter(item => item.at >= 0)
+		.sort(
+			(a, b) => (b.at === 0) - (a.at === 0) || a.emote.name.length - b.emote.name.length || a.emote.name.localeCompare(b.emote.name)
+		)
+		.slice(0, limit)
+		.map(item => item.emote);
+}
+
+export async function searchPlayers(term, count) {
+	const response = await fetch(`${BL_API_URL}players?search=${encodeURIComponent(term)}&count=${count}`).then(r => r.json());
+	return response?.data ?? [];
+}
+
+export const mentionedPlayers = writable(new Map());
+
+const MENTION_BATCH = 50;
+const mentionsAsked = new Set();
+let mentionQueue = [];
+let mentionTimer = null;
+
+export function resolveMentions(ids) {
+	for (const id of ids) {
+		if (mentionsAsked.has(id)) continue;
+		mentionsAsked.add(id);
+		mentionQueue.push(id);
+	}
+	if (mentionQueue.length && !mentionTimer) mentionTimer = setTimeout(fetchMentions, 20);
+}
+
+async function fetchMentions() {
+	mentionTimer = null;
+	const queue = mentionQueue;
+	mentionQueue = [];
+	const batches = [];
+	for (let i = 0; i < queue.length; i += MENTION_BATCH) batches.push(queue.slice(i, i + MENTION_BATCH));
+	const results = await Promise.all(
+		batches.map(ids =>
+			reeApi('GET', `reepresets/players?ids=${ids.join(',')}`).then(
+				players => ({ids, found: new Map((players ?? []).map(player => [player.id, player]))}),
+				() => {
+					ids.forEach(id => mentionsAsked.delete(id));
+					return null;
+				}
+			)
+		)
+	);
+	const resolved = results.filter(Boolean);
+	if (!resolved.length) return;
+	mentionedPlayers.update(map => {
+		const next = new Map(map);
+		for (const {ids, found} of resolved) ids.forEach(id => next.set(id, found.get(id) ?? null));
+		return next;
+	});
+}
+
+export function rememberMentionedPlayer(player) {
+	mentionsAsked.add(player.id);
+	if (!get(mentionedPlayers).get(player.id)) mentionedPlayers.update(map => new Map(map).set(player.id, player));
+}
+
+export const commentAnchor = commentId => `comment-${commentId}`;
+export const commentLink = (presetId, commentId) => `/reepreset/${presetId}#${commentAnchor(commentId)}`;
+export const linkedCommentId = () => Number(location.hash.match(/^#comment-(\d+)$/)?.[1]) || null;
+
+export const MAX_COMMENT_IMAGES = 4;
 
 const ROOT_TYPE_PARTS = [0, 3, 5, 6, 4, 4, 4, 1, 1, 1, 1, 1, 2, 1];
 export const partOfRootType = rootType => presetParts[ROOT_TYPE_PARTS[rootType] ?? 0];
@@ -81,6 +172,13 @@ export const presetVisibilities = [
 	{value: 2, icon: 'fas fa-lock', label: 'Private', text: 'Only you and the players you share it with can open it.'},
 ];
 
+export const COLLABORATION = {pending: 0, accepted: 1};
+
+export const presetAuthors = preset =>
+	[preset.owner, ...(preset.collaborators ?? []).filter(c => !c.pending).map(c => c.player)].filter(Boolean);
+
+export const joinNames = names => (names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}`);
+
 const presetKeys = new Map();
 export const setPresetKey = (presetId, key) => (key ? presetKeys.set(Number(presetId), key) : presetKeys.delete(Number(presetId)));
 export const getPresetKey = presetId => presetKeys.get(Number(presetId)) ?? null;
@@ -97,12 +195,15 @@ export const presetDownloadUrl = (presetId, fileId) => BL_API_URL + withPresetKe
 
 const VIEWER_URL = 'https://reesabers.beatleader.com/';
 
-export const presetViewerUrl = (presetId, fileId, cdnLink = null) => {
+function editorUrl(presetId, fileId, cdnLink, preview) {
 	const fileLink =
 		cdnLink ??
 		new URL(withPresetKey(`reepreset/${presetId}/file${fileId ? `?fileId=${fileId}` : ''}`), new URL(BL_API_URL, location.href)).href;
-	return `${VIEWER_URL}?preview=true&presetId=${presetId}${fileId ? `&fileId=${fileId}` : ''}&link=${encodeURIComponent(fileLink)}`;
-};
+	return `${VIEWER_URL}?${preview ? 'preview=true&' : ''}presetId=${presetId}${fileId ? `&fileId=${fileId}` : ''}&link=${encodeURIComponent(fileLink)}`;
+}
+
+export const presetViewerUrl = (presetId, fileId, cdnLink = null) => editorUrl(presetId, fileId, cdnLink, true);
+export const presetEditorUrl = (presetId, fileId, cdnLink = null) => editorUrl(presetId, fileId, cdnLink, false);
 
 export async function reeApi(method, url, body, raw = false) {
 	url = withPresetKey(url);

@@ -15,6 +15,8 @@
 		rootTypeNames,
 		formatFileSize,
 		presetDownloadUrl,
+		presetAuthors,
+		joinNames,
 		PRESET_VISIBILITY,
 	} from '../../utils/reesabers';
 	import {loadGifFrames, frameDelayMs} from '../../utils/gif';
@@ -59,6 +61,8 @@
 		visibilityBadges[preset.visibility],
 	].filter(Boolean);
 	$: url = `/reepreset/${preset.id}`;
+	$: authors = presetAuthors(preset);
+	$: authorNames = joinNames(authors.map(author => author.name));
 	$: coverImage = preset.coverLink && !isVideoLink(preset.coverLink) ? preset.coverLink : null;
 	$: previewGif = preset.previewLink ?? null;
 	$: previewStill = previewGif && !stillFailed ? preset.previewStill : null;
@@ -274,9 +278,16 @@
 
 		<div class="preset-info">
 			<span class="preset-name" title={preset.name}>{preset.name}</span>
-			<span class="preset-author">
-				{#if preset.owner?.avatar}<img class="preset-avatar" src={preset.owner.avatar} alt="" loading="lazy" />{/if}
-				<span>{preset.owner?.name ?? ''}</span>
+			<span class="preset-author" title={authors.length > 1 ? `By ${authorNames}` : null}>
+				{#each authors.slice(0, 3) as author, index (author.id)}
+					{#if author.avatar}<img
+							class="preset-avatar"
+							class:stacked={index > 0}
+							src={author.avatar}
+							alt=""
+							loading="lazy" />{/if}
+				{/each}
+				<span>{authorNames}</span>
 			</span>
 		</div>
 	</a>
@@ -582,6 +593,11 @@
 		border-radius: 50%;
 		object-fit: cover;
 		flex: none;
+	}
+
+	.preset-avatar.stacked {
+		margin-left: -0.7em;
+		box-shadow: 0 0 0 1.5px rgb(0 0 0 / 55%);
 	}
 
 	.preset-stats {

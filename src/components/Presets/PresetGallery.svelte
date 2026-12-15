@@ -1,5 +1,6 @@
 <script>
 	import {presetViewerUrl, isVideoLink, PRESET_VISIBILITY} from '../../utils/reesabers';
+	import {openLightbox} from '../../utils/lightbox';
 
 	export let preset;
 
@@ -20,6 +21,14 @@
 
 	const source = (item, failed) => (item.fallback && failed.has(item.link) ? item.fallback : item.link);
 	const fail = link => (failed = new Set(failed).add(link));
+
+	function magnify() {
+		const pictures = items.filter(media => media.type !== 1);
+		openLightbox(
+			pictures.map(media => ({src: source(media, failed), alt: preset.name})),
+			pictures.indexOf(item)
+		);
+	}
 
 	function galleryItems(preset) {
 		const items = [...(preset.media ?? [])];
@@ -67,7 +76,13 @@
 					<!-- svelte-ignore a11y_media_has_caption -->
 					<video src={item.link} controls playsinline preload="metadata"></video>
 				{:else}
-					<img src={source(item, failed)} alt={preset.name} on:error={() => item.fallback && fail(item.link)} />
+					<img
+						class="zoomable"
+						src={source(item, failed)}
+						alt={preset.name}
+						title="Click to enlarge"
+						on:click={magnify}
+						on:error={() => item.fallback && fail(item.link)} />
 				{/if}
 			{/key}
 		{:else if viewerLoaded}
@@ -138,6 +153,10 @@
 		object-fit: contain;
 		border: none;
 		display: block;
+	}
+
+	.gallery-main img.zoomable {
+		cursor: zoom-in;
 	}
 
 	.viewer-poster {

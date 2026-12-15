@@ -1,4 +1,5 @@
 <script>
+	import {createEventDispatcher} from 'svelte';
 	import {reeApi} from '../../utils/reesabers';
 	import {errorText} from '../../utils/notify';
 	import Pager from '../Common/Pager.svelte';
@@ -9,6 +10,8 @@
 	export let empty;
 	export let page = 1;
 	export let total = 0;
+
+	const dispatch = createEventDispatcher();
 
 	let items = [];
 	let loading = true;
@@ -26,6 +29,7 @@
 			items = result.data;
 			total = result.metadata.total;
 			error = null;
+			dispatch('loaded', {items, page});
 		} catch (e) {
 			if (id === requestId) error = errorText(e);
 		} finally {

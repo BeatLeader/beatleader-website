@@ -1,6 +1,15 @@
 <script>
 	import {navigate} from 'svelte-routing';
-	import {presetParts, presetTags, flagsToList, isVideoLink, presetDownloadUrl, PRESET_VISIBILITY} from '../../utils/reesabers';
+	import {
+		presetParts,
+		presetTags,
+		flagsToList,
+		isVideoLink,
+		presetDownloadUrl,
+		presetAuthors,
+		COLLABORATION,
+		PRESET_VISIBILITY,
+	} from '../../utils/reesabers';
 	import {presetGlow} from '../../utils/presetGlow';
 	import Button from '../Common/Button.svelte';
 	import FormattedDate from '../Common/FormattedDate.svelte';
@@ -14,6 +23,7 @@
 	export let onEdit = () => {};
 	export let onShare = () => {};
 	export let onLeave = () => {};
+	export let onLeaveAuthors = () => {};
 	export let onModerate = () => {};
 	export let onConfirm = () => {};
 	export let onReport = null;
@@ -26,7 +36,8 @@
 	$: stillLink = preset.previewStill ?? null;
 	$: coverImage = preset.coverLink && !isVideoLink(preset.coverLink) ? preset.coverLink : null;
 	$: mainFile = preset.files[0];
-	$: ownerUrl = `/u/${preset.owner.id}`;
+	$: authors = presetAuthors(preset);
+	$: invited = (preset.collaborators ?? []).filter(c => c.pending).map(c => c.player);
 	$: name = preset.name ?? '';
 	$: filterLinks = [
 		...flagsToList(preset.parts, presetParts).map(part => ({
@@ -93,10 +104,29 @@
 					<span class="pr-name {name.length > 40 ? 'name-long' : 'name-short'}">{name}</span>
 				</h1>
 				<div class="title-container">
-					<a class="owner-pill" href={ownerUrl} on:click|preventDefault={() => navigate(ownerUrl)} title="Author">
-						{#if preset.owner.avatar}<img src={preset.owner.avatar} alt="" />{/if}
-						{preset.owner.name}
-					</a>
+					<div class="authors">
+						{#each authors as author (author.id)}
+							<a
+								class="owner-pill"
+								href="/u/{author.id}"
+								on:click|preventDefault={() => navigate(`/u/${author.id}`)}
+								title={authors.length > 1 ? (author.id === preset.owner.id ? 'Author, posted it' : 'Co-author') : 'Author'}>
+								{#if author.avatar}<img src={author.avatar} alt="" />{/if}
+								{author.name}
+							</a>
+						{/each}
+						{#each invited as player (player.id)}
+							<a
+								class="owner-pill invited"
+								href="/u/{player.id}"
+								on:click|preventDefault={() => navigate(`/u/${player.id}`)}
+								title="Invited as a co-author, hasn't answered yet. Only you, the owner and other collaborators see this">
+								{#if player.avatar}<img src={player.avatar} alt="" />{/if}
+								{player.name}
+								<i class="fas fa-hourglass-half"></i>
+							</a>
+						{/each}
+					</div>
 					<div class="status-and-type">
 						{#if preset.canModerate && preset.openReports}
 							<a
@@ -247,6 +277,14 @@
 							disabled={busy}
 							on:click={onLeave} />
 					{/if}
+					{#if preset.collaboration === COLLABORATION.accepted}
+						<Button
+							{...ICON_BUTTON}
+							iconFa="fas fa-user-minus"
+							title="Stop being listed as a co-author"
+							disabled={busy}
+							on:click={onLeaveAuthors} />
+					{/if}
 					{#if preset.canManage}
 						<Button
 							{...ICON_BUTTON}
@@ -316,6 +354,8 @@
 
 	.cinematics-canvas canvas {
 		position: absolute;
+		top: 0;
+		left: 0;
 		width: 100%;
 		height: 100%;
 		opacity: 0;
@@ -385,6 +425,23 @@
 
 	.owner-pill:hover {
 		background-color: rgb(71 71 71 / calc(63% * var(--presets-shade, 1)));
+	}
+
+	.authors {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35em;
+	}
+
+	.owner-pill.invited {
+		opacity: 0.65;
+		outline: 1px dashed color-mix(in srgb, var(--textColor, white) 35%, transparent);
+		outline-offset: -1px;
+	}
+
+	.owner-pill.invited i {
+		font-size: 0.75em;
+		opacity: 0.8;
 	}
 
 	.owner-pill img {
@@ -485,6 +542,7 @@
 			align-items: center;
 		}
 
+		.authors,
 		.status-and-type,
 		.pr-dates {
 			justify-content: center;

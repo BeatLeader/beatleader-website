@@ -7,7 +7,18 @@
 	import ssrConfig from '../ssr-config';
 	import {CURRENT_URL} from '../network/queues/beatleader/api-queue';
 	import createAccountStore from '../stores/beatleader/account';
-	import {reeApi, isVideoLink, loadPresetEmotes, setPresetKey, getPresetKey, presetPageUrl, PRESET_VISIBILITY} from '../utils/reesabers';
+	import {
+		reeApi,
+		isVideoLink,
+		loadPresetEmotes,
+		setPresetKey,
+		getPresetKey,
+		presetPageUrl,
+		presetAuthors,
+		joinNames,
+		COLLABORATION,
+		PRESET_VISIBILITY,
+	} from '../utils/reesabers';
 	import {TARGET_PRESET} from '../utils/moderation';
 	import Spinner from '../components/Common/Spinner.svelte';
 	import Button from '../components/Common/Button.svelte';
@@ -31,6 +42,7 @@
 	const CONFIRM_ACTIONS = {
 		remove: {label: 'Remove', run: () => moderate('remove')},
 		leave: {label: 'Leave', run: () => leave()},
+		uncredit: {label: 'Stop being listed', run: () => leaveCollaboration()},
 		delete: {label: 'Delete', run: () => deletePreset()},
 	};
 
@@ -60,7 +72,7 @@
 	$: canReport = !!currentId && !isOwner && preset?.status === 0 && preset?.visibility !== PRESET_VISIBILITY.private;
 	$: voteBlocked = !currentId
 		? 'Log in to vote'
-		: isOwner
+		: isOwner || preset?.collaboration === COLLABORATION.accepted
 			? "You can't vote on your own preset"
 			: preset?.status !== 0
 				? 'Removed presets take no votes'
@@ -68,7 +80,7 @@
 	$: if (!descriptionExpanded) descriptionClamped = descriptionHeight > descriptionClampHeight + 1;
 
 	$: metaTitle = `${preset?.name ?? 'Preset'} / ReeSabers presets / ${ssrConfig.name}`;
-	$: metaDescription = preset ? `ReeSabers preset by ${preset.owner.name}` : 'ReeSabers preset';
+	$: metaDescription = preset ? `ReeSabers preset by ${joinNames(presetAuthors(preset).map(author => author.name))}` : 'ReeSabers preset';
 	$: metaImage =
 		preset?.previewLink ??
 		(preset?.coverLink && !isVideoLink(preset.coverLink) ? preset.coverLink : CURRENT_URL + 'assets/favicon-196x196.png');
@@ -108,6 +120,10 @@
 	function confirmText(kind, preset) {
 		if (kind === 'remove') return 'Hide this preset from everyone but its owner?';
 		if (kind === 'delete') return 'Delete this preset with all its files and comments? This cannot be undone.';
+		if (kind === 'uncredit')
+			return `Stop being listed as a co-author? Only ${preset.owner.name} can invite you again.${
+				preset.visibility === PRESET_VISIBILITY.public ? '' : " It's not public, so you won't be able to open it either."
+			}`;
 		if (preset.visibility !== PRESET_VISIBILITY.public)
 			return `Give back your access? You won't be able to open it unless ${preset.owner.name} shares it again.`;
 		return preset.canEdit
@@ -151,6 +167,40 @@
 			} else {
 				notify('You left it', 'success');
 				navigate('/reepresets?shared=true');
+			}
+		} catch (e) {
+			fail(e);
+		} finally {
+			busy = false;
+		}
+	}
+
+	async function acceptCollaboration() {
+		busy = true;
+		try {
+			preset = await reeApi('POST', `reepreset/${preset.id}/collaboration`);
+			notify("You're listed as a co-author now", 'success');
+		} catch (e) {
+			fail(e);
+		} finally {
+			busy = false;
+		}
+	}
+
+	async function leaveCollaboration(declined = false) {
+		busy = true;
+		try {
+			await reeApi('DELETE', `reepreset/${preset.id}/collaborators/${encodeURIComponent(currentId)}`);
+			confirming = null;
+			notify(declined ? 'Invite declined' : "You're not listed as a co-author anymore", 'success');
+			if (preset.visibility === PRESET_VISIBILITY.public || preset.shared) {
+				preset = {
+					...preset,
+					collaboration: null,
+					collaborators: (preset.collaborators ?? []).filter(c => c.player.id !== currentId && !c.pending),
+				};
+			} else {
+				navigate('/reepresets');
 			}
 		} catch (e) {
 			fail(e);
@@ -203,10 +253,26 @@
 			<div class="preset-banner">
 				<i class="fas fa-ban"></i>
 				<span>
-					Removed by moderators{preset.moderationReason ? `: ${preset.moderationReason}` : '.'} Only {isOwner
-						? 'you and '
-						: ''}moderators can see it.
+					Removed by moderators{preset.moderationReason ? `: ${preset.moderationReason}` : ''}. Only {isOwner ? 'you' : 'owner'} and
+					moderators can see it.
 				</span>
+			</div>
+		{/if}
+
+		{#if preset.collaboration === COLLABORATION.pending}
+			<div class="preset-banner invite">
+				<i class="fas fa-user-plus"></i>
+				<span><b>{preset.owner.name}</b> invited you as a co-author. Accept to be listed among its authors.</span>
+				<div class="invite-buttons">
+					<Button
+						label="Accept"
+						iconFa="fas fa-check"
+						type="green"
+						noMargin={true}
+						disabled={busy}
+						on:click={acceptCollaboration} />
+					<Button label="Decline" type="text" noMargin={true} disabled={busy} on:click={() => leaveCollaboration(true)} />
+				</div>
 			</div>
 		{/if}
 
@@ -219,6 +285,7 @@
 			onEdit={() => ((editing = true), (confirming = null))}
 			onShare={share}
 			onLeave={() => askConfirm('leave')}
+			onLeaveAuthors={() => askConfirm('uncredit')}
 			onModerate={moderate}
 			onConfirm={askConfirm}
 			onReport={canReport ? () => (reporting = true) : null} />
@@ -235,7 +302,7 @@
 		{#if confirming}
 			<div class="preset-box content-box preset-confirm">
 				<span>{confirmText(confirming, preset)}</span>
-				{#if !isOwner && confirming !== 'leave'}
+				{#if !isOwner && confirming !== 'leave' && confirming !== 'uncredit'}
 					<input type="text" placeholder="Reason (shown to the owner and in the log)" maxlength="500" bind:value={reason} />
 				{/if}
 				<div class="preset-confirm-buttons">
@@ -287,11 +354,11 @@
 				<aside class="preset-side">
 					<PresetSideList presetId={preset.id} ownerId={preset.owner.id} ownerName={preset.owner.name} remixOf={preset.remixOf} />
 				</aside>
-			</div>
 
-			<div class="preset-box content-box">
-				<h2 class="preset-box-title">Download</h2>
-				<PresetFiles {preset} onPreview={showVariant} />
+				<div class="preset-box preset-download content-box">
+					<h2 class="preset-box-title">Download</h2>
+					<PresetFiles {preset} onPreview={showVariant} />
+				</div>
 			</div>
 
 			<div class="preset-box content-box">
@@ -364,6 +431,24 @@
 		border: 1px solid #c0392b;
 	}
 
+	.preset-banner.invite {
+		flex-wrap: wrap;
+		background: #1f8bff2e;
+		border-color: #1f8bff;
+	}
+
+	.preset-banner.invite span {
+		flex: 1;
+		min-width: 12em;
+	}
+
+	.invite-buttons {
+		display: flex;
+		align-items: center;
+		gap: 0.4em;
+		margin-left: auto;
+	}
+
 	.preset-body {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) 21em;
@@ -374,6 +459,10 @@
 	.preset-side {
 		position: relative;
 		min-width: 0;
+	}
+
+	.preset-download {
+		grid-column: 1 / -1;
 	}
 
 	.preset-main,
@@ -462,6 +551,10 @@
 	@media screen and (max-width: 900px) {
 		.preset-body {
 			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.preset-side {
+			order: 1;
 		}
 	}
 

@@ -19,6 +19,10 @@ export const logActionNames = {
 	4: 'Dismissed reports',
 	5: 'Made moderator',
 	6: 'Removed moderator',
+	7: 'Added an emote',
+	8: 'Renamed an emote',
+	9: 'Deleted an emote',
+	10: 'Imported emotes',
 };
 
 export const restrictionDurations = [

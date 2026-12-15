@@ -1,5 +1,7 @@
 <script>
+	import {onMount} from 'svelte';
 	import {navigate} from 'svelte-routing';
+	import {commentAnchor} from '../../utils/reesabers';
 	import FormattedDate from '../Common/FormattedDate.svelte';
 	import Markdown from './Markdown.svelte';
 	import CommentComposer from './CommentComposer.svelte';
@@ -20,6 +22,11 @@
 	let reason = '';
 	let editValue = '';
 	let replyValue = '';
+	let element;
+
+	const highlighted = comment.id === actions.highlightId;
+
+	onMount(() => highlighted && element.scrollIntoView({block: 'center', behavior: 'smooth'}));
 
 	$: score = comment.upvotes - comment.downvotes;
 	$: interactive = !comment.deleted && !comment.removed;
@@ -72,7 +79,7 @@
 	}
 </script>
 
-<div class="comment" class:collapsed>
+<div class="comment" class:collapsed class:highlighted id={commentAnchor(comment.id)} bind:this={element}>
 	<button
 		class="comment-rail"
 		title={collapsed ? 'Expand' : 'Collapse'}
@@ -106,6 +113,7 @@
 				{:else if editing}
 					<CommentComposer
 						bind:value={editValue}
+						uploadImage={actions.uploadImage}
 						submitLabel="Save"
 						cancellable
 						autofocus
@@ -165,6 +173,7 @@
 				<div class="comment-reply">
 					<CommentComposer
 						bind:value={replyValue}
+						uploadImage={actions.uploadImage}
 						placeholder="Reply to {comment.player?.name ?? 'this comment'}"
 						submitLabel="Reply"
 						cancellable
@@ -226,6 +235,22 @@
 	.comment-main {
 		flex: 1;
 		min-width: 0;
+	}
+
+	.highlighted > .comment-main {
+		border-radius: 6px;
+		animation: flash 3s ease-out;
+	}
+
+	@keyframes flash {
+		0%,
+		40% {
+			background: color-mix(in srgb, var(--beatleader-primary) 28%, transparent);
+		}
+
+		100% {
+			background: transparent;
+		}
 	}
 
 	.comment-header {

@@ -17,13 +17,21 @@
 	} from '../../utils/reesabers';
 	import {inspectReesaber, inspectMedia} from '../../utils/reesaber-inspect';
 	import {loadModerationInfo, myRestriction, describeRestriction, RESTRICTION_POST_PRESETS} from '../../utils/moderation';
+	import createAccountStore from '../../stores/beatleader/account';
+	import {openLightbox} from '../../utils/lightbox';
 	import Markdown from './Markdown.svelte';
 	import PresetPicker from './PresetPicker.svelte';
+	import CollaboratorPicker from './CollaboratorPicker.svelte';
+	import EmotePicker from './EmotePicker.svelte';
+	import TextAssist from './TextAssist.svelte';
 
 	export let preset = null;
 
+	const MAX_COLLABORATORS = 10;
+
 	const dispatch = createEventDispatcher();
 	const notify = useNotify();
+	const account = createAccountStore();
 	const editing = !!preset;
 
 	let name = preset?.name ?? '';
@@ -31,9 +39,11 @@
 	let tags = preset?.tags ?? 0;
 	let commentsLocked = false;
 	let remix = preset?.remixOf ?? null;
+	let collaborators = (preset?.collaborators ?? []).map(c => ({...c}));
 	let visibility = preset?.visibility ?? PRESET_VISIBILITY.public;
 	let newLink = false;
 	let descriptionTab = 'write';
+	let descriptionArea;
 
 	let newFiles = [];
 	let newMedia = [];
@@ -56,6 +66,7 @@
 
 	$: visibilityOption = presetVisibilities.find(option => option.value === visibility) ?? presetVisibilities[0];
 	$: canManage = !editing || !!preset?.canManage;
+	$: gallery = editing ? media : newMedia;
 	$: percent = Math.round(progress * 100);
 
 	const toMB = bytes => bytes / 1024 / 1024;
@@ -167,7 +178,7 @@
 
 	async function addMedia(list) {
 		const candidates = [...list];
-		const count = (editing ? media : newMedia).length + candidates.length;
+		const count = gallery.length + candidates.length;
 		if (!candidates.length || !withinLimit(count, PRESET_LIMITS.media, 'images and videos')) return;
 		const accepted = await checkAll(candidates, checkMedia);
 		if (!accepted.length) return;
@@ -205,11 +216,35 @@
 		else newMedia = removeLocal(newMedia, item);
 	}
 
+	function addAny(list) {
+		addFiles(list.filter(isPresetFile));
+		addMedia(list.filter(f => !isPresetFile(f)));
+	}
+
 	function onDrop(e) {
 		dragOver = false;
-		const dropped = [...(e.dataTransfer?.files ?? [])];
-		addFiles(dropped.filter(isPresetFile));
-		addMedia(dropped.filter(f => !isPresetFile(f)));
+		addAny([...(e.dataTransfer?.files ?? [])]);
+	}
+
+	function onPaste(e) {
+		if (e.defaultPrevented) return;
+		const pasted = [...(e.clipboardData?.files ?? [])];
+		if (!pasted.length) return;
+		e.preventDefault();
+		if (restriction) notify('Moderators restricted you from publishing and editing presets');
+		else if (busy || checking) notify('Please wait until the last files are added');
+		else addAny(pasted);
+	}
+
+	const isVideo = item => (editing ? item.type === 1 : item.video);
+	const mediaSrc = item => (editing ? item.link : item.url);
+
+	function magnifyMedia(item) {
+		const pictures = gallery.filter(m => !isVideo(m));
+		openLightbox(
+			pictures.map(m => ({src: mediaSrc(m)})),
+			pictures.indexOf(item)
+		);
 	}
 
 	async function copyShareLink() {
@@ -228,8 +263,16 @@
 		else publish(trimmed);
 	}
 
+	async function saveCollaborators() {
+		const url = playerId => `reepreset/${preset.id}/collaborators/${encodeURIComponent(playerId)}`;
+		const kept = new Set(collaborators.map(c => c.player.id));
+		for (const c of preset.collaborators ?? []) if (!kept.has(c.player.id)) await reeApi('DELETE', url(c.player.id));
+		for (const c of collaborators) if (c.added) await reeApi('PUT', url(c.player.id));
+	}
+
 	function save(trimmed) {
 		return run(async () => {
+			if (canManage) await saveCollaborators();
 			const updated = await reeApi('PUT', `reepreset/${preset.id}`, {
 				name: trimmed,
 				description,
@@ -243,6 +286,7 @@
 			});
 			setPresetKey(updated.id, updated.linkKey ?? null);
 			newLink = false;
+			collaborators = (updated.collaborators ?? []).map(c => ({...c}));
 			dispatch('saved', updated);
 		});
 	}
@@ -261,6 +305,7 @@
 		const form = new FormData();
 		Object.entries({name: trimmed, description, tags, commentsLocked, visibility}).forEach(([key, value]) => form.append(key, value));
 		if (remix?.id) form.append('remixOf', remix.id);
+		collaborators.forEach(c => form.append('collaborators', c.player.id));
 		newFiles.forEach(item => {
 			form.append('files', item.file);
 			form.append('names', item.name.trim());
@@ -276,6 +321,8 @@
 
 	onDestroy(() => newMedia.forEach(item => URL.revokeObjectURL(item.url)));
 </script>
+
+<svelte:window on:paste={onPaste} />
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
@@ -367,18 +414,20 @@
 			Gallery
 			<small
 				>Screenshots and short videos. The first image is the cover. PNG, JPEG, GIF or WebP up to {toMB(PRESET_LIMITS.imageSize)} MB,
-				MP4 or WebM up to {toMB(PRESET_LIMITS.videoSize)} MB.</small>
+				MP4 or WebM up to {toMB(PRESET_LIMITS.videoSize)} MB. Drop files anywhere on this form or paste them with Ctrl+V.</small>
 		</span>
 		<div class="editor-gallery">
-			{#each editing ? media : newMedia as item, index (editing ? item.id : item.key)}
-				{@const src = editing ? item.link : item.url}
+			{#each gallery as item, index (editing ? item.id : item.key)}
+				{@const src = mediaSrc(item)}
 				<div class="editor-media">
-					{#if editing ? item.type === 1 : item.video}
+					{#if isVideo(item)}
 						<!-- svelte-ignore a11y_media_has_caption -->
 						<video {src} muted preload="metadata"></video>
 						<i class="fas fa-play editor-media-play"></i>
 					{:else}
-						<img {src} alt="" />
+						<button class="editor-media-zoom" title="Click to enlarge" aria-label="Enlarge" on:click={() => magnifyMedia(item)}>
+							<img {src} alt="" />
+						</button>
 					{/if}
 					<div class="editor-media-actions">
 						<button title="Move left" aria-label="Move left" disabled={busy || index === 0} on:click={() => moveMedia(index)}
@@ -399,17 +448,21 @@
 		<span class="editor-label">
 			Description
 			<span class="editor-tabs">
+				{#if descriptionTab === 'write'}<EmotePicker textarea={descriptionArea} align="right" />{/if}
 				<button class:active={descriptionTab === 'write'} on:click={() => (descriptionTab = 'write')}>Write</button>
 				<button class:active={descriptionTab === 'preview'} on:click={() => (descriptionTab = 'preview')}>Preview</button>
 			</span>
 		</span>
 		{#if descriptionTab === 'write'}
-			<textarea
-				bind:value={description}
-				maxlength="10000"
-				rows="7"
-				placeholder="What it looks like, which ReeSabers version it needs, credits... Markdown works: **bold**, *italic*, # headings, - lists, links. Left empty, the description saved in the file is used."
-			></textarea>
+			<TextAssist textarea={descriptionArea}>
+				<textarea
+					bind:this={descriptionArea}
+					bind:value={description}
+					maxlength="10000"
+					rows="7"
+					placeholder="What it looks like, which ReeSabers version it needs, credits... Markdown works: **bold**, *italic*, # headings, - lists, links, @mentions and :emotes:. Left empty, the description saved in the file is used."
+				></textarea>
+			</TextAssist>
 		{:else}
 			<div class="editor-preview">
 				{#if description.trim()}<Markdown text={description} />{:else}<em>Nothing to preview</em>{/if}
@@ -431,6 +484,21 @@
 		<span class="editor-label">Remix of <small>Optional. The preset this one is based on.</small></span>
 		<PresetPicker bind:value={remix} excludeId={preset?.id ?? null} />
 	</div>
+
+	{#if canManage}
+		<div class="editor-field">
+			<span class="editor-label"
+				>Co-authors <small
+					>Optional. Players who made it with you, up to {MAX_COLLABORATORS}. Each gets an invite in their My presets and is
+					listed as an author once they accept.</small
+				></span>
+			<CollaboratorPicker
+				bind:value={collaborators}
+				ownerId={preset?.owner?.id ?? $account?.id ?? null}
+				limit={MAX_COLLABORATORS}
+				disabled={busy} />
+		</div>
+	{/if}
 
 	{#if canManage}
 		<div class="editor-field">
@@ -570,6 +638,7 @@
 
 	.editor-tabs {
 		display: inline-flex;
+		align-items: center;
 		gap: 0.2em;
 		margin-left: auto;
 	}
@@ -675,6 +744,16 @@
 		height: 100%;
 		object-fit: cover;
 		display: block;
+	}
+
+	.editor-media-zoom {
+		display: block;
+		width: 100%;
+		height: 100%;
+		padding: 0;
+		border: none;
+		background: none;
+		cursor: zoom-in;
 	}
 
 	.editor-media-play {

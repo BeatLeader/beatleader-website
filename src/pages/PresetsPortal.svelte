@@ -14,6 +14,7 @@
 		processBoolFilter,
 	} from '../utils/filters';
 	import {debounce} from '../utils/debounce';
+	import {errorText, useNotify} from '../utils/notify';
 	import {presetParts, presetTags, reeApi, isAdminRole, loadPresetEmotes} from '../utils/reesabers';
 	import AsideBox from '../components/Common/AsideBox.svelte';
 	import Pager from '../components/Common/Pager.svelte';
@@ -83,6 +84,7 @@
 	];
 
 	const account = createAccountStore();
+	const notify = useNotify();
 
 	let currentPage = pageFromProp();
 	let filters = buildFiltersFromLocation(location);
@@ -95,6 +97,9 @@
 	let error = null;
 	let requestId = 0;
 
+	let invites = [];
+	let answering = null;
+
 	document.body.classList.remove('slim');
 	loadPresetEmotes();
 	fetchPresets(currentPage, filters);
@@ -103,6 +108,7 @@
 	$: loggedIn = !!$account?.id;
 	$: isAdmin = isAdminRole($account?.player?.playerInfo?.role);
 	$: myPresets = loggedIn && filters.player === $account.id;
+	$: myPresets ? loadInvites() : (invites = []);
 	$: filtersActive =
 		filters.search || filters.parts || filters.tags || (filters.player && !myPresets) || filters.removed || filters.unseen;
 	$: tabOptions = loggedIn ? [allTab, mineTab, likedTab, sharedTab] : [allTab];
@@ -148,6 +154,30 @@
 			error = e.message;
 		} finally {
 			if (id === requestId) loading = false;
+		}
+	}
+
+	async function loadInvites() {
+		try {
+			invites = (await reeApi('GET', 'reepresets?invited=true&count=50&sort=new')).data ?? [];
+		} catch {
+			invites = [];
+		}
+	}
+
+	async function answerInvite(preset, accept) {
+		answering = preset.id;
+		try {
+			if (accept) await reeApi('POST', `reepreset/${preset.id}/collaboration`);
+			else await reeApi('DELETE', `reepreset/${preset.id}/collaborators/${encodeURIComponent($account.id)}`);
+			invites = invites.filter(invite => invite.id !== preset.id);
+			notify(accept ? `You're a co-author of ${preset.name} now` : 'Invite declined', 'success');
+			if (accept) fetchPresets(currentPage, filters);
+		} catch (e) {
+			notify(errorText(e));
+			loadInvites();
+		} finally {
+			answering = null;
 		}
 	}
 
@@ -237,6 +267,35 @@
 						on:click={() => apply({...filters, order: filters.order === 'asc' ? 'desc' : 'asc'})} />
 				</div>
 			</div>
+
+			{#if myPresets && invites.length}
+				<section class="invites" transition:slide={{duration: 300, easing: cubicOut}}>
+					<div class="invites-title">
+						<i class="fas fa-user-plus"></i>
+						<span>Co-author invites</span>
+						<span class="invites-count">{invites.length}</span>
+						<small>Accept to be listed among the authors, it shows up with your presets then.</small>
+					</div>
+					<div class="presets-grid">
+						{#each invites as preset (preset.id)}
+							<div class="invite" out:fade={{duration: 200}}>
+								<PresetCard {preset} />
+								<div class="invite-actions">
+									<button
+										class="tool-button primary"
+										disabled={answering === preset.id}
+										on:click={() => answerInvite(preset, true)}><i class="fas fa-check"></i><span>Accept</span></button>
+									<button
+										class="tool-button"
+										disabled={answering === preset.id}
+										on:click={() => answerInvite(preset, false)}
+										><i class="fas fa-xmark"></i><span>Decline</span></button>
+								</div>
+							</div>
+						{/each}
+					</div>
+				</section>
+			{/if}
 
 			{#if error}
 				<div class="presets-empty">Failed to load presets: {error}</div>
@@ -500,6 +559,59 @@
 
 	.presets-grid.dimmed {
 		opacity: 0.5;
+	}
+
+	.invites {
+		margin: 0 0 1.2em;
+		padding: 0.7em 0.7em 0;
+		border: 1px solid #1f8bff80;
+		border-radius: 10px;
+		background: #1f8bff14;
+	}
+
+	.invites-title {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.3em 0.5em;
+		margin-bottom: 0.7em;
+		font-weight: 700;
+	}
+
+	.invites-title small {
+		flex-basis: 100%;
+		font-weight: 400;
+		color: color-mix(in srgb, var(--textColor, white) 60%, transparent);
+	}
+
+	.invites-count {
+		padding: 0 0.5em;
+		border-radius: 1em;
+		background: #1f8bff;
+		color: white;
+		font-size: 0.8em;
+	}
+
+	.invite {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5em;
+		min-width: 0;
+	}
+
+	.invite-actions {
+		display: flex;
+		gap: 0.4em;
+	}
+
+	.invite-actions .tool-button {
+		flex: 1;
+		justify-content: center;
+	}
+
+	.tool-button:disabled {
+		opacity: 0.6;
+		cursor: progress;
 	}
 
 	.presets-empty {

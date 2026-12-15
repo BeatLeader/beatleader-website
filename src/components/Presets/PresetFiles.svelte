@@ -1,9 +1,19 @@
 <script>
-	import {rootTypeNames, partOfRootType, formatFileSize, presetDownloadUrl} from '../../utils/reesabers';
+	import {
+		rootTypeNames,
+		partOfRootType,
+		formatFileSize,
+		presetDownloadUrl,
+		presetEditorUrl,
+		PRESET_VISIBILITY,
+	} from '../../utils/reesabers';
 	import InstallPath from './InstallPath.svelte';
 
 	export let preset;
 	export let onPreview = null;
+
+	$: openToAll = preset.visibility === PRESET_VISIBILITY.public && preset.status === 0;
+	const editorUrl = (file, openToAll) => presetEditorUrl(preset.id, file.id, openToAll ? null : (file.link ?? null));
 
 	const fileMeta = file =>
 		[
@@ -30,10 +40,19 @@
 				<div class="preset-file-actions">
 					{#if onPreview}
 						<button
-							class="preset-file-preview"
+							class="preset-file-icon"
 							title="Preview this variant in 3D"
 							aria-label="Preview this variant in 3D"
 							on:click={() => onPreview(file.id)}><i class="fas fa-cube"></i></button>
+					{/if}
+					{#if preset.canModerate}
+						<a
+							class="preset-file-icon"
+							href={editorUrl(file, openToAll)}
+							target="_blank"
+							rel="noopener noreferrer"
+							title="Open {file.name} in the ReeSabers Editor to check what's inside"
+							aria-label="Open {file.name} in the ReeSabers Editor"><i class="fas fa-screwdriver-wrench"></i></a>
 					{/if}
 					<a class="preset-file-download" href={presetDownloadUrl(preset.id, file.id)} title="Download {file.name}.reesaber">
 						<i class="fas fa-download"></i>
@@ -112,7 +131,11 @@
 		justify-content: center;
 	}
 
-	.preset-file-preview {
+	.preset-file-icon {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		box-sizing: border-box;
 		width: 2.1em;
 		height: 2.1em;
 		border: 1px solid color-mix(in srgb, var(--textColor, white) 15%, transparent);
@@ -122,8 +145,9 @@
 		cursor: pointer;
 	}
 
-	.preset-file-preview:hover {
+	.preset-file-icon:hover {
 		background: color-mix(in srgb, var(--textColor, white) 10%, transparent);
+		color: inherit;
 	}
 
 	.preset-file-download {

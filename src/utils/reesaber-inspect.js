@@ -7,8 +7,10 @@ const EOCD = 0x06054b50;
 const CENTRAL = 0x02014b50;
 const LOCAL = 0x04034b50;
 
-const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+export const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 const IMAGE_EXTENSIONS = /\.(png|jpe?g|gif|webp)$/i;
+
+export const isImageFile = file => IMAGE_TYPES.includes(file.type) || (!file.type && IMAGE_EXTENSIONS.test(file.name));
 
 const fail = error => ({ok: false, error});
 
@@ -142,6 +144,6 @@ export async function inspectMedia(file) {
 	} catch {
 		return fail("the file can't be read");
 	}
-	if (IMAGE_TYPES.includes(file.type) || (!file.type && IMAGE_EXTENSIONS.test(file.name))) return {ok: true, video: false};
+	if (isImageFile(file)) return {ok: true, video: false};
 	return fail('use PNG, JPEG, GIF, WebP, MP4 or WebM');
 }

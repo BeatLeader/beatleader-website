@@ -1,7 +1,7 @@
 <script>
 	import {navigate} from 'svelte-routing';
 	import {errorText, useNotify} from '../../utils/notify';
-	import {reeApi} from '../../utils/reesabers';
+	import {linkedCommentId, reeApi, reeUpload} from '../../utils/reesabers';
 	import {RESTRICTION_COMMENT} from '../../utils/moderation';
 	import Select from '../Settings/Select.svelte';
 	import Spinner from '../Common/Spinner.svelte';
@@ -37,6 +37,12 @@
 			send('DELETE', `reepreset/comment/${commentId}${reason ? `?reason=${encodeURIComponent(reason)}` : ''}`, undefined, true),
 		restore: commentId => send('POST', `reepreset/comment/${commentId}/restore`, undefined, true),
 		vote: (commentId, value) => send('POST', `reepreset/comment/${commentId}/vote?value=${value}`),
+		uploadImage: file => {
+			const form = new FormData();
+			form.append('file', file);
+			return reeUpload('POST', `reepreset/${presetId}/comments/image`, form);
+		},
+		highlightId: linkedCommentId(),
 	};
 
 	$: actions.currentId = currentId;
@@ -101,7 +107,7 @@
 	{/if}
 
 	{#if data?.canComment}
-		<CommentComposer bind:value={draft} on:submit={onPost} />
+		<CommentComposer bind:value={draft} uploadImage={actions.uploadImage} on:submit={onPost} />
 	{:else if data?.restriction}
 		<div class="comments-locked"><i class="fas fa-user-lock"></i> {data.restriction}</div>
 	{:else if !currentId && data}

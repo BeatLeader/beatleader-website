@@ -12,6 +12,8 @@
 	import ModerationRestrictions from '../components/Moderation/ModerationRestrictions.svelte';
 	import ModerationModerators from '../components/Moderation/ModerationModerators.svelte';
 	import ModerationLog from '../components/Moderation/ModerationLog.svelte';
+	import ModerationEmotes from '../components/Moderation/ModerationEmotes.svelte';
+	import ModerationComments from '../components/Moderation/ModerationComments.svelte';
 
 	export let tab = '';
 
@@ -25,14 +27,12 @@
 	let error = null;
 
 	$: $account?.id, load();
+	$: presetsModerator = !!info?.myAreas.includes(PRESETS_AREA);
 	$: tabs = [
 		{id: 'reports', label: 'Reports', iconFa: 'fas fa-flag', panel: ModerationReports},
-		info?.myAreas.includes(PRESETS_AREA) && {
-			id: 'hidden',
-			label: 'Hidden presets',
-			iconFa: 'fas fa-eye-slash',
-			panel: ModerationHiddenPresets,
-		},
+		presetsModerator && {id: 'comments', label: 'Comments', iconFa: 'fas fa-comments', panel: ModerationComments},
+		presetsModerator && {id: 'hidden', label: 'Hidden presets', iconFa: 'fas fa-eye-slash', panel: ModerationHiddenPresets},
+		presetsModerator && {id: 'emotes', label: 'Emotes', iconFa: 'far fa-face-smile', panel: ModerationEmotes},
 		{id: 'restrictions', label: 'Restrictions', iconFa: 'fas fa-user-lock', panel: ModerationRestrictions},
 		{id: 'moderators', label: 'Moderators', iconFa: 'fas fa-user-shield', panel: ModerationModerators},
 		{id: 'log', label: 'Log', iconFa: 'fas fa-clipboard-list', panel: ModerationLog},
