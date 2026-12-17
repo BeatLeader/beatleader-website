@@ -19,6 +19,9 @@
 	import TriangleMobilePopup from './TriangleMobilePopup.svelte';
 	import {BS_CDN} from '../../network/queues/beatleader/page-queue';
 	import MapTypeDescriptionMobile from '../Maps/List/MapTypeDescription.svelte';
+	import ReportButton from '../Moderation/ReportButton.svelte';
+	import MapExplicitButton from '../Moderation/MapExplicitButton.svelte';
+	import {TARGET_LEADERBOARD} from '../../utils/moderation';
 
 	export let leaderboard;
 	export let leaderboardStore;
@@ -146,6 +149,12 @@
 				<div class="header-bottom-part desktop-only">
 					<div class="icons-container">
 						<Icons {song} {diffInfo} mapCheck={true} {batleRoyale} bind:battleRoyaleDraft />
+						<div class="buttons-container moderation-icons">
+							<span>
+								<ReportButton targetType={TARGET_LEADERBOARD} targetId={leaderboard?.leaderboardId} targetName={name} />
+								<MapExplicitButton bind:song={leaderboard.song} />
+							</span>
+						</div>
 					</div>
 				</div>
 			</div>
@@ -214,6 +223,12 @@
 	<div class="buttons-container mobile-only">
 		<div class="icons-container">
 			<Icons {song} {diffInfo} mapCheck={true} {batleRoyale} bind:battleRoyaleDraft />
+			<div class="buttons-container moderation-icons">
+				<span>
+					<ReportButton targetType={TARGET_LEADERBOARD} targetId={leaderboard?.leaderboardId} targetName={name} />
+					<MapExplicitButton bind:song={leaderboard.song} />
+				</span>
+			</div>
 		</div>
 		{#if leaderboardGroup && leaderboardGroup.length > 1}
 			<div class="version-selector-container">
@@ -280,10 +295,17 @@
 	}
 
 	.icons-container {
+		display: flex;
+		align-items: center;
+		gap: 3px;
 		transform: scale(1.15);
 		width: fit-content;
 		margin-left: 0.8em;
 		margin-bottom: 0.11em;
+	}
+
+	.moderation-icons {
+		display: contents;
 	}
 
 	.version-selector-container {

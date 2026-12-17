@@ -124,7 +124,7 @@ export const BL_API_CLAN_CREATE_URL =
 	'clan/create?name=${name}&tag=${tag}&description=${description}&bio=${bio}&color=${color}&playerChangesCallback=${playerChangesCallback}&clanRankingDiscordHook=${clanRankingDiscordHook}';
 export const BL_API_CLAN_UPDATE_URL =
 	BL_API_URL +
-	'clan?name=${name}&tag=${tag}&description=${description}&bio=${bio}&color=${color}&playerChangesCallback=${playerChangesCallback}&clanRankingDiscordHook=${clanRankingDiscordHook}';
+	'clan?name=${name}&tag=${tag}&description=${description}&bio=${bio}&color=${color}&playerChangesCallback=${playerChangesCallback}&clanRankingDiscordHook=${clanRankingDiscordHook}&id=${id}';
 export const BL_API_CLAN_ACCEPT_URL = BL_API_URL + 'clan/accept?id=${id}';
 export const BL_API_CLAN_REJECT_URL = BL_API_URL + 'clan/reject?id=${id}&ban=${ban}';
 export const BL_API_CLAN_EDIT_BIO = BL_API_URL + 'clan/richbio';
@@ -132,7 +132,7 @@ export const BL_API_CLAN_UPDATE_PLAYLIST_URL = BL_API_URL + 'clan/playlist?id=${
 export const BL_API_CLAN_REMOVE_URL = BL_API_URL + 'clan';
 export const BL_API_CLAN_LEAVE_URL = BL_API_URL + 'clan/leave?id=${id}';
 export const BL_API_CLAN_UNBAN_URL = BL_API_URL + 'clan/unban?id=${id}';
-export const BL_API_CLAN_KICK_URL = BL_API_URL + 'clan/kickplayer?player=${player}';
+export const BL_API_CLAN_KICK_URL = BL_API_URL + 'clan/kickplayer?player=${player}&id=${id}';
 export const BL_API_CLAN_INVITE_URL = BL_API_URL + 'clan/invite?player=${player}';
 export const BL_API_CLAN_CANCEL_INVITE_URL = BL_API_URL + 'clan/cancelinvite?player=${player}';
 export const BL_API_ACC_GRAPH_URL =
@@ -337,12 +337,12 @@ export default (options = {}) => {
 		playerChangesCallback,
 		clanRankingDiscordHook,
 		priority = PRIORITY.FG_HIGH,
-		options = {}
+		{clanId = null, ...options} = {}
 	) =>
 		fetchHtml(
 			substituteVarsUrl(
 				BL_API_CLAN_UPDATE_URL,
-				{name, tag, description, bio, color, playerChangesCallback, clanRankingDiscordHook},
+				{name, tag, description, bio, color, playerChangesCallback, clanRankingDiscordHook, id: clanId},
 				true,
 				true
 			),
@@ -427,9 +427,9 @@ export default (options = {}) => {
 			priority
 		);
 
-	const clanKick = async (playerId, priority = PRIORITY.FG_HIGH, options = {}) =>
+	const clanKick = async (playerId, priority = PRIORITY.FG_HIGH, {clanId = null, ...options} = {}) =>
 		fetchHtml(
-			substituteVarsUrl(BL_API_CLAN_KICK_URL, {player: playerId}, true, true),
+			substituteVarsUrl(BL_API_CLAN_KICK_URL, {player: playerId, id: clanId}, true, true),
 			{...options, retries: 0, method: 'POST', credentials: 'include', maxAge: 1, cacheTtl: null},
 			priority
 		);

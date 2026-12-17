@@ -16,6 +16,7 @@
 	import {MetaTags} from 'svelte-meta-tags';
 	import {BL_API_URL} from '../network/queues/beatleader/api-queue';
 	import {navigate} from 'svelte-routing';
+	import PlaylistModeration from '../components/Moderation/PlaylistModeration.svelte';
 
 	export let id;
 
@@ -76,6 +77,9 @@
 		<a class="back" href="/playlists" on:click|preventDefault={() => navigate('/playlists')}
 			><i class="fas fa-arrow-left" /> All playlists</a>
 		{#if playlist}
+			{#if playlist.canModerate && !own}
+				<PlaylistModeration {playlist} on:changed={() => load(id)} />
+			{/if}
 			<Playlist sharedPlaylistId={id} currentPlayerId={$account.id} {playlist} playlistKey={own?.key ?? null} store={playlists} />
 		{:else if error}
 			<ContentBox><p class="error">{error}</p></ContentBox>

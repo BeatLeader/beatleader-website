@@ -169,7 +169,6 @@
 					{#if request.linkedAccounts.length}
 						<span><span class="faded">Linked</span> {request.linkedAccounts.join(', ')}</span>
 					{/if}
-					<span><span class="faded">IP</span> {request.ip}</span>
 				</div>
 
 				{#if request.identityProvider}

@@ -10,7 +10,9 @@
 	import beastsabericonthick from '../../resources/beastsabericonthick.svg';
 	import {BL_API_URL} from '../../network/queues/beatleader/api-queue';
 	import BeastiesNomination from './BeastiesNomination.svelte';
+	import MigrateScoresDialog from './MigrateScoresDialog.svelte';
 	import {getContext} from 'svelte';
+	import {canMigrateScores, loadModerationPermissions, moderationInfo} from '../../utils/moderation';
 
 	// async function updateVerifiedMapperId(mapperId, hash) {
 	// 	if (mapperId) {
@@ -50,6 +52,7 @@
 	let rtvoting = false;
 	let qualificationUpdate = false;
 	let rankUpdate = false;
+	let migrateScores = false;
 
 	// OST/DLC maps released this season
 	const eligibleOstMaps = ['AstralBlossom', 'KILLSHOT', 'PhantomFangs', 'GoneForGood'];
@@ -132,6 +135,10 @@
 	$: isNQT = isAdmin || ($account.player && $account.player.playerInfo.role && $account.player.playerInfo.role.includes('qualityteam'));
 	$: isjuniorRT = $account.player && $account.player.playerInfo.role && $account.player.playerInfo.role.includes('juniorrankedteam');
 
+	$: role = $account?.player?.playerInfo?.role;
+	$: loadModerationPermissions(role);
+	$: canMigrate = canMigrateScores(role, $moderationInfo);
+
 	$: hash = leaderboard?.song?.hash;
 	$: diffInfo = leaderboard?.diffInfo;
 
@@ -166,6 +173,10 @@
 		on:finished={() => {
 			rankUpdate = false;
 		}} />
+{/if}
+
+{#if migrateScores}
+	<MigrateScoresDialog leaderboardId={leaderboard?.leaderboardId} on:migrated on:finished={() => (migrateScores = false)} />
 {/if}
 
 <div class="action-buttons-container">
@@ -231,6 +242,15 @@
 					rtvoting = true;
 					qualificationUpdate = true;
 				}} />
+		{/if}
+
+		{#if canMigrate && leaderboard?.leaderboardId}
+			<Button
+				cls="voteButton"
+				iconFa="fas fa-right-left"
+				title="Move scores to another version of the map"
+				noMargin={true}
+				on:click={() => (migrateScores = true)} />
 		{/if}
 
 		{#if ellegibleForNomination}

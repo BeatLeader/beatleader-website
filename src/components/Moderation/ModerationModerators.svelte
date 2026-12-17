@@ -1,103 +1,80 @@
 <script>
 	import {navigate} from 'svelte-routing';
-	import {errorText, useNotify} from '../../utils/notify';
+	import {errorText} from '../../utils/notify';
 	import {reeApi} from '../../utils/reesabers';
-	import {findPlayer} from '../../utils/moderation';
+	import {permissionNames} from '../../utils/moderation';
 	import Spinner from '../Common/Spinner.svelte';
 
 	export let info;
 
-	const notify = useNotify();
-
-	let areas = null;
+	let roles = null;
 	let error = null;
-	let inputs = {};
-	let busy = false;
-
-	const moderatorUrl = (area, player) => `moderation/moderators?playerId=${encodeURIComponent(player.id)}&area=${area}`;
 
 	async function load() {
 		try {
-			areas = await reeApi('GET', 'moderation/moderators');
+			roles = await reeApi('GET', 'moderation/moderators');
 			error = null;
 		} catch (e) {
 			error = errorText(e);
 		}
 	}
 
-	async function add(area) {
-		busy = true;
-		try {
-			const player = await findPlayer(inputs[area]);
-			if (!player) return notify('No such player');
-			await reeApi('POST', moderatorUrl(area, player));
-			inputs[area] = '';
-			notify(`${player.name} is a moderator now`, 'success');
-			await load();
-		} catch (e) {
-			notify(errorText(e));
-		} finally {
-			busy = false;
-		}
+	function covers(role) {
+		const targets = (role.areas ?? []).flatMap(area => info.reportTargets.filter(t => t.area === area));
+		return [
+			...targets.map(target => `${target.name} reports`),
+			...(role.permissions ?? []).map(permission => permissionNames[permission] ?? permission),
+		];
 	}
 
-	async function remove(area, player) {
-		busy = true;
-		try {
-			await reeApi('DELETE', moderatorUrl(area, player));
-			notify(`${player.name} is no longer a moderator`, 'success');
-			await load();
-		} catch (e) {
-			notify(errorText(e));
-		} finally {
-			busy = false;
-		}
-	}
+	$: canManageAny = !!info?.manageableRoles?.length;
 
 	load();
 </script>
 
-{#if !areas && !error}
+{#if !roles && !error}
 	<div class="mod-message"><Spinner /></div>
 {:else if error}
 	<div class="mod-message">{error}</div>
 {:else}
 	<p class="mod-hint">
-		Admins moderate every area. Moderators of an area handle its reports, hidden content and restrictions.
-		{#if info.admin}
-			Staff roles and the role history are in the
-			<a href="/admin/roles" on:click|preventDefault={() => navigate('/admin/roles')}>admin panel</a>.
+		Admins can do everything. Each moderator role covers the reports of its areas and its staff tools.
+		{#if canManageAny}
+			Grant and remove roles in the
+			<a href="/moderation/roles" on:click|preventDefault={() => navigate('/moderation/roles')}>Roles</a> tab.
+		{:else}
+			Moderation heads and admins grant these roles.
 		{/if}
 	</p>
 	<div class="mod-list">
-		{#each areas as area (area.area)}
+		{#each roles as role (role.role)}
+			{@const scope = covers(role)}
 			<div class="mod-area">
-				<h3 class="mod-area-title">{area.name}</h3>
-				{#if area.players.length}
+				<div class="mod-area-header">
+					<h3 class="mod-area-title">{role.name}</h3>
+					<code class="mod-role-token">{role.role}</code>
+					{#if role.canManage}
+						<button class="mod-button mod-area-manage" on:click={() => navigate('/moderation/roles')}
+							><i class="fas fa-user-gear"></i> Manage</button>
+					{/if}
+				</div>
+				{#if role.description}<span class="mod-faded">{role.description}</span>{/if}
+				{#if scope.length}
+					<div class="mod-scope">
+						{#each scope as item}<span class="mod-scope-item">{item}</span>{/each}
+					</div>
+				{/if}
+				{#if role.players.length}
 					<div class="mod-people">
-						{#each area.players as player (player.id)}
+						{#each role.players as player (player.id)}
 							<span class="mod-person">
 								{#if player.avatar}<img src={player.avatar} alt="" />{/if}
 								<a href="/u/{player.id}" on:click|preventDefault={() => navigate(`/u/${player.id}`)}>{player.name}</a>
-								{#if info.admin}
-									<button
-										title="Remove moderator"
-										aria-label="Remove moderator"
-										disabled={busy}
-										on:click={() => remove(area.area, player)}><i class="fas fa-xmark"></i></button>
-								{/if}
 							</span>
 						{/each}
 					</div>
 				{:else}
-					<span class="mod-faded">No moderators yet</span>
-				{/if}
-				{#if info.admin}
-					<form class="mod-add" on:submit|preventDefault={() => add(area.area)}>
-						<input type="text" bind:value={inputs[area.area]} placeholder="Player ID, alias or profile link" />
-						<button class="mod-button primary" type="submit" disabled={busy || !inputs[area.area]?.trim()}
-							>Make moderator</button>
-					</form>
+					<span class="mod-faded">Nobody yet</span>
 				{/if}
 			</div>
 		{/each}
@@ -114,11 +91,44 @@
 		background: color-mix(in srgb, var(--textColor, white) 4%, transparent);
 	}
 
+	.mod-area-header {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 0.5em;
+	}
+
 	.mod-area-title {
 		margin: 0;
 		font-size: 1.05em;
 		font-weight: 700;
 		text-transform: none;
+	}
+
+	.mod-role-token {
+		padding: 0.05em 0.4em;
+		border-radius: 4px;
+		background: color-mix(in srgb, var(--textColor, white) 8%, transparent);
+		font-size: 0.8em;
+		opacity: 0.75;
+	}
+
+	.mod-area-manage {
+		margin-left: auto;
+		font-size: 0.85em;
+	}
+
+	.mod-scope {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.3em;
+		font-size: 0.8em;
+	}
+
+	.mod-scope-item {
+		padding: 0.1em 0.5em;
+		border: 1px solid color-mix(in srgb, var(--textColor, white) 15%, transparent);
+		border-radius: 999px;
 	}
 
 	.mod-people {
@@ -131,7 +141,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.4em;
-		padding: 0.2em 0.3em 0.2em 0.25em;
+		padding: 0.2em 0.6em 0.2em 0.25em;
 		border-radius: 999px;
 		background: color-mix(in srgb, var(--textColor, white) 7%, transparent);
 	}
@@ -141,29 +151,6 @@
 		height: 1.5em;
 		border-radius: 50%;
 		object-fit: cover;
-	}
-
-	.mod-person button {
-		border: none;
-		background: none;
-		color: inherit;
-		opacity: 0.6;
-		cursor: pointer;
-	}
-
-	.mod-person button:hover {
-		opacity: 1;
-		color: #ff6b6b;
-	}
-
-	.mod-add {
-		display: flex;
-		gap: 0.4em;
-		max-width: 34em;
-	}
-
-	.mod-add input {
-		flex: 1;
 	}
 
 	.mod-hint {

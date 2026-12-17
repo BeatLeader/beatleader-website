@@ -7,6 +7,7 @@
 	import ContentBox from '../components/Common/ContentBox.svelte';
 	import Switcher from '../components/Common/Switcher.svelte';
 	import AliasRequests from '../components/Admin/AliasRequests.svelte';
+	import CountryRequests from '../components/Admin/CountryRequests.svelte';
 	import FailedScores from '../components/Admin/FailedScores.svelte';
 	import ReeSabersFiles from '../components/Admin/ReeSabersFiles.svelte';
 	import ProfileReviews from '../components/Admin/ProfileReviews.svelte';
@@ -31,7 +32,12 @@
 	let sortValues1 = [
 		{id: 'failedScores', label: 'Failed scores', title: 'Sort by PP', iconFa: 'fa fa-file-excel'},
 		{id: 'aliasRequests', label: 'Alias requests', title: 'Sort by accuracy clans with 3 players or more', iconFa: 'fa fa-user'},
-		{id: 'countryRequests', label: 'Country requests', title: 'Sort by maps captured', iconFa: 'fa fa-flag'},
+		{
+			id: 'countryRequests',
+			label: 'Country requests',
+			title: 'Country change requests and earlier changes, reviewed by Claude',
+			iconFa: 'fa fa-flag',
+		},
 		{id: 'reeSabers', label: 'ReeSabers files', title: 'Manage ReeSabers release and beta builds', iconFa: 'fas fa-file-zipper'},
 		{
 			id: 'profileReviews',
@@ -79,6 +85,8 @@
 				<FailedScores />
 			{:else if type == 'aliasRequests'}
 				<AliasRequests />
+			{:else if type == 'countryRequests'}
+				<CountryRequests />
 			{:else if type == 'reeSabers'}
 				<ReeSabersFiles />
 			{:else if type == 'profileReviews'}

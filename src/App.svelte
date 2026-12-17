@@ -631,6 +631,11 @@
 							<svelte:component this={module.default} tab={params.tab} />
 						{/await}
 					</Route>
+					<Route path="/anticheat/*tab" let:params>
+						{#await pageImports.ModerationPage() then module}
+							<svelte:component this={module.default} tab={params.tab} anticheat={true} />
+						{/await}
+					</Route>
 					<Route path="/reepresets/*page" let:params let:location>
 						{#await pageImports.PresetsPortal() then module}
 							<svelte:component this={module.default} page={params.page} {location} />

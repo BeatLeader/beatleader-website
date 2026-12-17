@@ -37,7 +37,7 @@
 	let lastHistoryRequest = null;
 
 	$: groups = groupRoles(roles);
-	$: roleOptions = (roles ?? []).map(r => ({value: r.role, name: r.name, icon: r.area != null ? 'fa-shield-halved' : 'fa-user-tie'}));
+	$: roleOptions = (roles ?? []).map(r => ({value: r.role, name: r.name, icon: r.areas?.length ? 'fa-shield-halved' : 'fa-user-tie'}));
 	$: historyOptions = [{value: 'all', name: 'All roles', icon: 'fa-layer-group'}, ...roleOptions];
 	$: loadHistory(historyPage, historyRole);
 
@@ -167,7 +167,7 @@
 				<h3 class="group-title">{group.name}</h3>
 				<div class="roles">
 					{#each group.roles as info (info.role)}
-						<div class="role" class:moderators={info.area != null}>
+						<div class="role" class:moderators={!!info.areas?.length}>
 							<div class="role-head">
 								<span class="role-name">{info.name}</span>
 								<span class="count">{formatNumber(info.players.length, 0)}</span>

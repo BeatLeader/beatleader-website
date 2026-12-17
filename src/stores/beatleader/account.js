@@ -245,7 +245,8 @@ export default (refreshOnCreate = true) => {
 	const banPlayer = (playerId, reason, duration) => {
 		account.loading = true;
 		set(account);
-		fetch(BL_API_URL + 'user/ban' + (playerId ? `?id=${playerId}&reason=${reason}&duration=${duration}` : ''), {
+		const query = playerId ? `?id=${encodeURIComponent(playerId)}&reason=${encodeURIComponent(reason ?? '')}&duration=${duration}` : '';
+		fetch(BL_API_URL + 'user/ban' + query, {
 			method: 'POST',
 			credentials: 'include',
 		})
@@ -275,7 +276,7 @@ export default (refreshOnCreate = true) => {
 	const unbanPlayer = playerId => {
 		account.loading = true;
 		set(account);
-		fetch(BL_API_URL + 'user/unban' + (playerId ? `?id=${playerId}` : ''), {
+		fetch(BL_API_URL + 'user/unban' + (playerId ? `?id=${encodeURIComponent(playerId)}` : ''), {
 			method: 'POST',
 			credentials: 'include',
 		})

@@ -1,5 +1,5 @@
 <script>
-	import {isModeratorRole} from '../../utils/moderation';
+	import {isStaffRole, moderationInfo, loadModerationPermissions, canUseAntiCheat} from '../../utils/moderation';
 	import {onMount, getContext} from 'svelte';
 	import {navigate} from 'svelte-routing';
 	import eventBus from '../../utils/broadcast-channel-pubsub';
@@ -175,12 +175,13 @@
 			?.split(',')
 			?.some(role => ['admin', 'rankedteam', 'juniorrankedteam', 'creator', 'qualityteam'].includes(role));
 		const isAdmin = $account?.player?.playerInfo?.role?.split(',')?.some(role => ['admin'].includes(role));
-		const isModerator = isModeratorRole($account?.player?.playerInfo?.role);
+		const isModerator = isStaffRole($account?.player?.playerInfo?.role);
 		if (loggedInUser.player) {
 			if (isStaff) signupOptions.push({component: LinkMenuItem, props: {label: 'Staff Dashboard', url: '/staff'}});
 			if (isStaff) signupOptions.push({component: LinkMenuItem, props: {label: 'Score Nominations', url: '/sotwnominations'}});
 			if (isAdmin) signupOptions.push({component: LinkMenuItem, props: {label: 'Admin', url: '/admin'}});
 			if (isModerator) signupOptions.push({component: LinkMenuItem, props: {label: 'Moderation', url: '/moderation'}});
+			if (canUseAntiCheat($moderationInfo)) signupOptions.push({component: LinkMenuItem, props: {label: 'Anti-Cheat', url: '/anticheat'}});
 
 			signupOptions.push({
 				component: LinkMenuItem,
@@ -290,7 +291,8 @@
 		$followed?.filter(f => starredFollowedIds.includes(f?.playerId))?.sort((a, b) => a?.name?.localeCompare(b?.name)) ?? [];
 	$: selectedPlaylist = $configStore?.selectedPlaylistId;
 	$: halloween = currentTheme($configStore?.preferences) === 'halloween';
-	$: calculateSignUpOptions($account, $playlists, selectedPlaylist);
+	$: loadModerationPermissions($account?.player?.playerInfo?.role);
+	$: calculateSignUpOptions($account, $playlists, selectedPlaylist, $moderationInfo);
 	$: newSettingsAvailable = $configStore ? configStore.getNewSettingsAvailable() : undefined;
 	$: notificationBadgeTitle = (settingsNotificationBadge ? [settingsNotificationBadge + '\n'] : [])
 		.concat(newSettingsAvailable ? ['New settings are available:'].concat(newSettingsAvailable) : [])

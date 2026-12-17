@@ -65,12 +65,12 @@ export default () => {
 		return createdClan;
 	};
 
-	const update = async (clan, priority = PRIORITY.FG_HIGH, signal = null) => {
+	const update = async (clan, priority = PRIORITY.FG_HIGH, signal = null, asModerator = false) => {
 		if (!clan?.name || !clan.color || !clan?.icon) throw new Error('Fill in all required fields');
 
-		await clanApiClient.update({...clan, signal, priority});
+		await clanApiClient.update({...clan, ...(asModerator ? {clanId: clan.id} : {}), signal, priority});
 
-		account.setPlayerClan(clan);
+		if (!asModerator) account.setPlayerClan(clan);
 
 		return clan;
 	};
@@ -125,10 +125,10 @@ export default () => {
 		return clan;
 	};
 
-	const kick = async (player, priority = PRIORITY.FG_HIGH, signal = null) => {
+	const kick = async (player, priority = PRIORITY.FG_HIGH, signal = null, clanId = null) => {
 		if (!player?.playerId?.length) throw new Error('PlayerId is required');
 
-		await clanApiClient.kick({playerId: player.playerId, signal, priority});
+		await clanApiClient.kick({playerId: player.playerId, ...(clanId ? {clanId} : {}), signal, priority});
 	};
 
 	const invite = async (playerId, priority = PRIORITY.FG_HIGH, signal = null) => {

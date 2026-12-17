@@ -1,18 +1,38 @@
 <script>
 	import {navigate} from 'svelte-routing';
-	import {logActionNames, areaName} from '../../utils/moderation';
+	import {logActionNames, areaName, AREA_PRESETS} from '../../utils/moderation';
 	import FormattedDate from '../Common/FormattedDate.svelte';
 	import ModerationPagedList from './ModerationPagedList.svelte';
 
 	export let info;
+
+	let area = null;
+	let page = 1;
+
+	$: logAreas = info.areas.filter(a => info.logAreas?.includes(a.area));
+	$: url = area != null ? `moderation/log?area=${area}` : 'moderation/log';
 </script>
 
 <p class="mod-hint">
-	Reports, restrictions and moderators. What happened to presets and their comments is in the
-	<a href="/reepresets/moderation" on:click|preventDefault={() => navigate('/reepresets/moderation')}>presets moderation log</a>.
+	What staff did in your areas: reports, restrictions, edits of other players' profiles, clans, playlists and map covers, clan deletions
+	and restores, role changes, and every use of the staff tools you hold, bans included.
+	{#if info.logAreas?.includes(AREA_PRESETS)}
+		What happened to presets and their comments is in the
+		<a href="/reepresets/moderation" on:click|preventDefault={() => navigate('/reepresets/moderation')}>presets moderation log</a>.
+	{/if}
 </p>
 
-<ModerationPagedList url="moderation/log" perPage={50} empty="Nothing yet." let:items>
+{#if logAreas.length > 1}
+	<div class="mod-toolbar">
+		<button class="mod-chip" class:active={area == null} on:click={() => ((area = null), (page = 1))}>All areas</button>
+		{#each logAreas as item (item.area)}
+			<button class="mod-chip" class:active={area === item.area} on:click={() => ((area = item.area), (page = 1))}
+				>{item.name}</button>
+		{/each}
+	</div>
+{/if}
+
+<ModerationPagedList {url} bind:page perPage={50} empty="Nothing yet." let:items>
 	<div class="mod-table-box">
 		<table class="mod-table">
 			<thead>

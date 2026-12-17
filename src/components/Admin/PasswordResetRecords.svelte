@@ -102,7 +102,6 @@
 					{#if record.adminId}
 						<span>by <a href="/u/{record.adminId}">{record.adminName ?? record.adminId}</a></span>
 					{/if}
-					{#if record.ip}<span title="IP the password was set from">{record.ip}</span>{/if}
 				</div>
 			</div>
 		{:else}

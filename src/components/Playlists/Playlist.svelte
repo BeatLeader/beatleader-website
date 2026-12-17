@@ -22,6 +22,8 @@
 	import PlaylistVotePanel from './PlaylistVotePanel.svelte';
 	import PlaylistVoteHistory from './PlaylistVoteHistory.svelte';
 	import {VOTE_CONTEXT, timeLeft} from './votes';
+	import ReportButton from '../Moderation/ReportButton.svelte';
+	import {TARGET_PLAYLIST} from '../../utils/moderation';
 	import {configStore} from '../../stores/config';
 	import {
 		canEditDetails,
@@ -442,6 +444,13 @@
 											animated={!playlist.pinned}
 											noMargin={true}
 											on:click={openPin} />
+									{/if}
+									{#if isServerPlaylist && playlist.isPublic && !isOwner}
+										<ReportButton
+											targetType={TARGET_PLAYLIST}
+											targetId={playlist.id}
+											targetName={title}
+											ownerId={playlist.owner?.id} />
 									{/if}
 									{#if playlistKey != null && !playlist.oneclick}
 										<Button

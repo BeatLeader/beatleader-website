@@ -8,6 +8,8 @@
 	import ScoreExternalStatuses from './ScoreExternalStatuses.svelte';
 	import Button from '../../Common/Button.svelte';
 	import ScoreNomination from './ScoreNomination.svelte';
+	import ReportButton from '../../Moderation/ReportButton.svelte';
+	import {TARGET_SCORE} from '../../../utils/moderation';
 	import {BL_API_URL} from '../../../network/queues/beatleader/api-queue';
 	import {getContext} from 'svelte';
 
@@ -61,6 +63,12 @@
 	$: pp = score?.score?.pp;
 
 	$: score?.score && fetchNominationStatus(score);
+	$: nominated = ![null, 0, 1].includes(nominationStatus);
+	$: nominationTitle = nominated
+		? 'You nominated this score for the "Score Of The Week". Check Cube Community Youtube Channel on Wednesday for results.'
+		: nominationStatus == 1
+			? 'Nominate this for the Score Of The Week'
+			: 'You can nominate up to 28 scores per 2 weeks. Check Cube Community Youtube Channel on Wednesday for results and come back to nominate again.';
 
 	const getConicGradient = accuracy => {
 		// Create gradient stops through all badge colors
@@ -128,39 +136,49 @@
 				<span>Submitted</span>
 				<FormattedDate date={score?.score?.timeSet} />
 			</div>
-			<div class="global-rank">
-				<span>SCORE RANK</span>
-				<span class="rank-value">#{score?.score?.rank}</span>
+			<div class="rank-and-actions">
+				<div class="global-rank">
+					<span>SCORE RANK</span>
+					<span class="rank-value">#{score?.score?.rank}</span>
+				</div>
+				<div class="score-actions">
+					{#if nominationError}
+						<span class="error-description">{nominationError}</span>
+					{/if}
+					{#if nominationStatus !== null}
+						<div class="buttons-container">
+							<span>
+								<Button
+									title={nominationTitle}
+									iconFa="fas fa-award"
+									disabled={nominationStatus == 0}
+									color={nominated ? '#fff' : null}
+									bgColor={nominated ? '#c9a227' : null}
+									animated={true}
+									noMargin={true}
+									on:click={() => nominationStatus == 1 && openNomination()} />
+							</span>
+						</div>
+					{/if}
+					<Icons icons={['replay', 'analyzer', 'altReplay', 'download', 'delete']} score={score?.score} />
+					<div class="buttons-container">
+						<span>
+							<ReportButton
+								targetType={TARGET_SCORE}
+								targetId={score?.score?.id}
+								targetName={score?.player?.name ? `${score.player.name}'s score` : 'score'}
+								ownerId={score?.player?.playerId} />
+						</span>
+					</div>
+				</div>
 			</div>
 		</div>
 
-		<div class="right-section">
-			{#if score?.score?.externalStatuses?.length}
+		{#if score?.score?.externalStatuses?.length}
+			<div class="right-section">
 				<ScoreExternalStatuses statuses={score?.score?.externalStatuses} />
-			{/if}
-			{#if nominationStatus !== null}
-				<div class="nomination-container">
-					{#if nominationError}
-						<span class="error-description">{nominationError}</span>
-					{:else if nominationStatus == 1 || nominationStatus == 0}
-						<Button
-							title={nominationStatus == 1 ? "Nominate this for the Score Of The Week" : "You can nominate up to 28 scores per 2 weeks. Check Cube Community Youtube Channel on Wednesday for results and come back to nominate again."}
-							label="Nominate"
-							disabled={nominationStatus == 0}
-							iconFa="fas fa-award"
-							on:click={() => {
-								openNomination();
-							}} />
-					{:else}
-						<span class="nominates-status"
-							>You nominated this score for the "Score Of The Week". Check Cube Community Youtube Channel on Wednesday for results.</span>
-					{/if}
-				</div>
-			{/if}
-			<div class="replay-icons-container">
-				<Icons icons={['replay', 'analyzer', 'altReplay', 'download', 'delete']} score={score?.score} />
 			</div>
-		</div>
+		{/if}
 	</div>
 {/if}
 
@@ -209,14 +227,40 @@
 		justify-content: end;
 	}
 
-	.replay-icons-container {
-		width: 2em;
-		transform: scale(1.6);
-		margin-left: 2em;
+	.rank-and-actions {
+		align-self: stretch;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.8em;
+		margin-top: 0.5em;
 	}
 
-	:global(.right-section .buttons-container.flat) {
-		flex-direction: column;
+	.score-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 4px;
+		margin-left: auto;
+	}
+
+	.score-actions :global(.buttons-container) {
+		display: contents !important;
+	}
+
+	.score-actions :global(.buttons-container > span > *) {
+		width: 32px !important;
+		height: 32px !important;
+		font-size: 16px !important;
+		border-radius: 7px !important;
+	}
+
+	.error-description {
+		margin-right: 0.5em;
+		font-size: 0.85em;
+		color: #ff6b6b;
 	}
 
 	.center-section {
@@ -320,22 +364,10 @@
 		padding: 0.4em 1em;
 		border-radius: 8px;
 		opacity: 1;
-		margin-top: 0.5em;
 	}
 
 	.rank-value {
 		font-weight: bold;
-	}
-
-	.nomination-container {
-		position: absolute;
-		top: 0.5em;
-		right: 1em;
-	}
-
-	.nominates-status {
-		width: 23em;
-		display: block;
 	}
 
 	@media screen and (max-width: 767px) {
@@ -343,28 +375,20 @@
 			flex-direction: column;
 		}
 
-		:global(.right-section .buttons-container.flat) {
-			flex-direction: row;
+		.rank-and-actions {
+			flex-direction: column;
+			justify-content: center;
 		}
 
-		.replay-icons-container {
-			margin-left: unset;
-			width: unset;
-			margin-top: 1.5em;
-			transform: scale(1.2);
+		.score-actions {
+			justify-content: center;
+			margin-left: 0;
 		}
 
 		.center-section {
 			text-align: center;
 			align-items: center;
 			gap: 0.8em;
-		}
-
-		.nomination-container {
-			position: relative;
-			margin-top: 0.5em;
-			margin-right: 1em;
-			transform: scale(0.8);
 		}
 
 		.left-section {
@@ -378,10 +402,6 @@
 		.rank-circle {
 			margin-left: unset;
 			margin-right: unset;
-		}
-
-		.nominates-status {
-			width: 12em;
 		}
 	}
 </style>

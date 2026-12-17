@@ -1,9 +1,11 @@
 <script>
+	import {getContext} from 'svelte';
 	import {navigate} from 'svelte-routing';
 	import {errorText, useNotify} from '../../utils/notify';
 	import {reeApi} from '../../utils/reesabers';
-	import {reportStatusNames, areaName, TARGET_PRESET} from '../../utils/moderation';
+	import {reportStatusNames, areaName, canMarkScores, scoreDeletionsUrl, TARGET_PRESET, TARGET_SCORE} from '../../utils/moderation';
 	import FormattedDate from '../Common/FormattedDate.svelte';
+	import ScoreDeletionDialog from '../Admin/ScoreDeletionDialog.svelte';
 	import ModerationPagedList from './ModerationPagedList.svelte';
 	import RestrictDialog from './RestrictDialog.svelte';
 
@@ -30,9 +32,11 @@
 	};
 
 	const notify = useNotify();
+	const {open: openModal, close: closeModal} = getContext('simple-modal');
 
 	let list;
 	let status = 'open';
+	let area = null;
 	let page = 1;
 	let total = 0;
 	let acting = null;
@@ -70,6 +74,16 @@
 		return `${reportStatusNames[report.status] ?? ''}${by}${report.resolution ? `: ${report.resolution}` : ''}`;
 	}
 
+	$: reportAreas = info.areas.filter(a => info.myAreas.includes(a.area) && info.reportTargets.some(t => t.area === a.area));
+	$: restrictAreas = new Set(info.restrictionTypes.filter(t => info.myAreas.includes(t.area)).map(t => t.area));
+	$: canDeleteScores = canMarkScores(info);
+	$: queueUrl = scoreDeletionsUrl(info);
+	$: url = `moderation/reports?status=${status}${area != null ? `&area=${area}` : ''}`;
+
+	function markScore(report) {
+		openModal(ScoreDeletionDialog, {scoreId: parseInt(report.target.id, 10), queueUrl, close: () => closeModal()});
+	}
+
 	const reasonName = report =>
 		info.reportTargets.find(t => t.type === report.target.type)?.reasons.find(r => r.reason === report.reason)?.name ?? 'Other';
 </script>
@@ -80,12 +94,21 @@
 	{/each}
 	<span class="mod-count">{total} report{total === 1 ? '' : 's'}</span>
 </div>
+{#if reportAreas.length > 1}
+	<div class="mod-toolbar">
+		<button class="mod-chip" class:active={area == null} on:click={() => ((area = null), (page = 1))}>All areas</button>
+		{#each reportAreas as item (item.area)}
+			<button class="mod-chip" class:active={area === item.area} on:click={() => ((area = item.area), (page = 1))}
+				>{item.name}</button>
+		{/each}
+	</div>
+{/if}
 
 <ModerationPagedList
 	bind:this={list}
 	bind:page
 	bind:total
-	url="moderation/reports?status={status}"
+	{url}
 	perPage={20}
 	empty={status === 'open' ? 'No open reports. All clear!' : 'Nothing here.'}
 	let:items>
@@ -140,7 +163,11 @@
 							<button class="mod-button danger" on:click={() => startActing(report, 'hide')}
 								><i class="fas fa-eye-slash"></i> Hide preset</button>
 						{/if}
-						{#if report.targetOwner}
+						{#if report.target.type === TARGET_SCORE && report.target.exists && canDeleteScores}
+							<button class="mod-button danger" on:click={() => markScore(report)}
+								><i class="fas fa-trash-alt"></i> Mark for deletion</button>
+						{/if}
+						{#if report.targetOwner && restrictAreas.has(report.area)}
 							<button class="mod-button" on:click={() => (restricting = report)}
 								><i class="fas fa-user-lock"></i> Restrict author</button>
 						{/if}

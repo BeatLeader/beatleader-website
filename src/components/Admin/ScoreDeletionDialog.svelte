@@ -9,6 +9,7 @@
 
 	export let scoreId;
 	export let close;
+	export let queueUrl = '/admin/scoreDeletions';
 
 	const {addNotification} = getNotificationsContext();
 
@@ -62,7 +63,7 @@
 
 	function openQueue() {
 		close();
-		navigate('/admin/scoreDeletions');
+		navigate(queueUrl);
 	}
 
 	$: canMark = !!status?.score && !saving;
@@ -126,7 +127,13 @@
 					</section>
 
 					<small class="hint">
-						The score stays up until an admin deletes the queue on the <button class="link" on:click={openQueue}>admin page</button>.
+						{#if queueUrl}
+							The score stays up until the queue is deleted on the <button class="link" on:click={openQueue}
+								>score deletions page</button
+							>.
+						{:else}
+							The score stays up until anti-cheat deletes the queue.
+						{/if}
 					</small>
 				{/if}
 			{/if}

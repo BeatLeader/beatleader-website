@@ -30,6 +30,7 @@
 	import ClanSkillTriangle from '../components/Clans/ClanSkillTriangle.svelte';
 	import RangeSlider from 'svelte-range-slider-pips';
 	import Snow from '../components/Common/Snow.svelte';
+	import {AREA_CLANS, moderationInfo, loadModerationPermissions, canEditAs} from '../utils/moderation';
 
 	export let clanId;
 	export let page = 1;
@@ -158,7 +159,7 @@
 		try {
 			kickingError = null;
 
-			await clanService.kick(player);
+			await clanService.kick(player, undefined, null, isFounder ? null : clan?.id);
 
 			kickedPlayer = null;
 
@@ -280,6 +281,9 @@
 
 	$: clanLeaderId = clan?.leaderID ?? null;
 	$: isFounder = clan?.id && clanLeaderId === $account?.player?.playerId;
+	$: loadModerationPermissions($account?.player?.playerInfo?.role);
+	$: isClanModerator = !!clan?.id && !isFounder && canEditAs($moderationInfo, $account?.player?.playerId, null, clanLeaderId, AREA_CLANS);
+	$: canKick = isFounder || isClanModerator;
 
 	$: mainPlayerId = $account?.id;
 </script>
@@ -303,6 +307,7 @@
 		<ContentBox bind:box={boxEl}>
 			<ClanInfo
 				{clan}
+				on:added={() => clanStore.refresh()}
 				on:removed={() => navigate('/clans?refresh=true')}
 				on:accepted={() => clanStore.refresh()}
 				on:left={() => clanStore.refresh()} />
@@ -413,7 +418,7 @@
 					{/if}
 				</ContentBox>
 			{:else if playersPage?.length}
-				<div class="players grid-transition-helper" class:with-icons={isFounder}>
+				<div class="players grid-transition-helper" class:with-icons={canKick}>
 					{#each playersPage as player, idx (player.playerId)}
 						<div
 							class="ranking-grid-row"
@@ -431,7 +436,7 @@
 								opacity={player.playerInfo?.clanOrder?.indexOf(clan?.tag) ? '0.7' : '1.0'}
 								valueProps={{suffix: 'pp', zero: '-'}} />
 
-							{#if isFounder && canBeKicked(clan, player)}
+							{#if canKick && canBeKicked(clan, player)}
 								<Button
 									iconFa="fas fa-trash-alt"
 									title="Kick a player out of the clan"

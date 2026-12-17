@@ -8,10 +8,6 @@
 	import Button from '../Common/Button.svelte';
 	import CountryPicker from '../Common/CountryPickerSingle.svelte';
 	import ClanBadges from './ClanBadges.svelte';
-	import BanForm from './BanForm.svelte';
-	import BotStatusForm from './BotStatusForm.svelte';
-	import RestrictDialog from '../Moderation/RestrictDialog.svelte';
-	import {isModeratorRole} from '../../utils/moderation';
 	import ProfileChange from './ProfileChange.svelte';
 	import NameHistoryRemovalDialog from './NameHistoryRemovalDialog.svelte';
 	import {BL_API_URL} from '../../network/queues/beatleader/api-queue';
@@ -20,6 +16,7 @@
 	import createClanService from '../../services/beatleader/clan';
 	import ContentBox from '../Common/ContentBox.svelte';
 	import RolesBadge from './RolesBadge.svelte';
+	import CountryRequestBox from './CountryRequestBox.svelte';
 
 	export let name;
 	export let playerInfo;
@@ -31,6 +28,7 @@
 	export let zIndex = 0;
 	export let mayEdit = true;
 	export let isBotOwner = false;
+	export let isProfileModerator = false;
 
 	const dispatch = createEventDispatcher();
 
@@ -73,17 +71,7 @@
 		return 'Unknown';
 	}
 
-	let showBanForm = false;
-	let showBotStatusForm = false;
-	let showRestrictForm = false;
 	let showChanges = false;
-
-	function onBotStatusFinished(e) {
-		showBotStatusForm = false;
-		if (e?.detail?.botInfo) {
-			playerInfo.botInfo = e.detail.botInfo;
-		}
-	}
 
 	let removals = {};
 	let removalsFor = null;
@@ -136,8 +124,7 @@
 	$: loggedInPlayer = $account?.id;
 	$: isMain = playerId && $account?.id === playerId;
 	$: isAdmin = $account?.player?.role?.includes('admin');
-	$: isModerator = isModeratorRole($account?.player?.role);
-	$: canRedact = mayEdit && ((isMain && loggedInPlayer === playerId) || isAdmin || isBotOwner);
+	$: canRedact = mayEdit && ((isMain && loggedInPlayer === playerId) || isAdmin || isBotOwner || isProfileModerator);
 	$: clanOrder = playerInfo?.clans?.map(c => c.tag).join(',');
 
 	let alias = null;
@@ -215,7 +202,7 @@
 	$: hasPlayerPendingInvitation =
 		isUserFounderOfTheClan && !isPlayerClanMember && !!$account?.clan?.pendingInvites?.find(pId => pId === playerId);
 	$: fetchAliasRequest($account);
-	$: updateZIndex(invitationConfirmationType || showBanForm || showBotStatusForm || showRestrictForm);
+	$: updateZIndex(invitationConfirmationType);
 	$: loadRemovals(showChanges, isMain, playerId);
 </script>
 
@@ -223,18 +210,6 @@
 	<NameHistoryRemovalDialog change={removalChange} on:cancel={() => (removalChange = null)} on:requested={onRemovalRequested} />
 {/if}
 
-{#if showBanForm}
-	<BanForm {playerId} accountStore={account} on:finished={() => (showBanForm = false)} />
-{/if}
-{#if showBotStatusForm}
-	<BotStatusForm {playerId} botInfo={playerInfo?.botInfo} on:finished={onBotStatusFinished} />
-{/if}
-{#if showRestrictForm}
-	<RestrictDialog
-		player={{id: playerId, name: name ?? playerId}}
-		on:done={() => (showRestrictForm = false)}
-		on:cancel={() => (showRestrictForm = false)} />
-{/if}
 {#if invitationConfirmationType}
 	<Dialog
 		type="confirm"
@@ -343,45 +318,14 @@
 					{/if}
 				{/if}
 			</div>
-
-			{#if isModerator && loggedInPlayer != playerId}
-				<Button
-					cls="banButton"
-					title="Take away posting presets, comments or emotes"
-					label="Restrict"
-					iconFa="fas fa-user-lock"
-					type="lessdanger"
-					on:click={() => (showRestrictForm = true)} />
-			{/if}
-			{#if isAdmin && loggedInPlayer != playerId}
-				{#if playerInfo?.bot}
-					<Button
-						cls="banButton"
-						title="Change the bot category or verify it"
-						label="Bot status"
-						iconFa="fas fa-robot"
-						on:click={() => (showBotStatusForm = !showBotStatusForm)} />
-				{/if}
-				{#if playerInfo?.banned}
-					<Button
-						cls="banButton"
-						title="Unban player"
-						label="Unban player"
-						type="danger"
-						on:click={async () => await account.unbanPlayer(playerId)} />
-				{:else}
-					<Button
-						cls="banButton"
-						title="Ban player"
-						label="Ban player"
-						type="danger"
-						on:click={async () => (showBanForm = !showBanForm)} />
-				{/if}
-			{/if}
 		</div>
 
-		{#if editModel?.data && editModel?.data?.country?.toUpperCase() !== playerInfo?.country?.country}
-			<span class="warning">Make sure you selected right country. You can change it only every 30 days.</span>
+		{#if canRedact && editModel?.data}
+			{#if isMain && !isAdmin && !isBotOwner}
+				<CountryRequestBox bind:editModel currentCountry={playerInfo?.country?.country} />
+			{:else if editModel.data.country?.toUpperCase() !== playerInfo?.country?.country}
+				<span class="warning">Make sure you selected right country. You can change it only every 30 days.</span>
+			{/if}
 		{/if}
 
 		{#if editModel?.data?.clanOrder && editModel?.data?.clanOrder !== clanOrder}
@@ -591,10 +535,6 @@
 		margin-bottom: -1em !important;
 		font-size: 0.75em !important;
 		text-shadow: 1px 1px 5px #00000069;
-	}
-	:global(.banButton) {
-		padding: 0 !important;
-		font-size: 0.8em !important;
 	}
 
 	.beat-savior-reveal {

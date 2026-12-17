@@ -19,6 +19,7 @@
 	import ScoreDeletionDialog from '../Admin/ScoreDeletionDialog.svelte';
 	import ScoreSimulationDialog from '../Admin/ScoreSimulationDialog.svelte';
 	import {markedScores, reasonLabel} from '../../stores/beatleader/score-deletions';
+	import {moderationInfo, loadModerationPermissions, canMarkScores, scoreDeletionsUrl} from '../../utils/moderation';
 
 	export let layoutType = 'flat';
 	export let song;
@@ -211,6 +212,9 @@
 	$: ocdifficulties = ocplaylistSong?.difficulties?.map(el => capitalize(el.name) + el.characteristic);
 
 	$: isAdmin = $account.player && $account.player.playerInfo.role && $account.player.playerInfo.role.includes('admin');
+	$: loadModerationPermissions($account?.player?.playerInfo?.role);
+	$: canDelete = isAdmin || canMarkScores($moderationInfo);
+	$: deletionQueueUrl = isAdmin ? '/admin/scoreDeletions' : scoreDeletionsUrl($moderationInfo);
 	$: markedReason = score?.id ? $markedScores.get(score.id) : null;
 	$: replayUrl = webPlayerLink(replayLink, score?.id, !shownIcons.includes('altReplay') && $configStore.preferences.webPlayer, attempt);
 	$: altReplayUrl = webPlayerLink(replayLink, score?.id, 'arcviewer', attempt);
@@ -224,7 +228,7 @@
 
 <ScoreActionButtonsLayout type={layoutType}>
 	<span slot="special_buttons">
-		{#if shownIcons.includes('delete') && isAdmin && score?.id && !attempt}
+		{#if shownIcons.includes('delete') && canDelete && score?.id && !attempt}
 			<Button
 				iconFa={markedReason ? 'fas fa-hourglass-half' : 'fas fa-trash-alt'}
 				title={markedReason ? `Marked for deletion: ${reasonLabel(markedReason)}` : 'Mark for deletion'}
@@ -232,7 +236,9 @@
 				type="danger"
 				bgColor={markedReason ? '#c27a0e' : null}
 				animated={true}
-				on:click={() => open(ScoreDeletionDialog, {scoreId: score.id, close: () => close()})} />
+				on:click={() => open(ScoreDeletionDialog, {scoreId: score.id, queueUrl: deletionQueueUrl, close: () => close()})} />
+		{/if}
+		{#if shownIcons.includes('delete') && isAdmin && score?.id && !attempt}
 			<Button
 				iconFa="fas fa-robot"
 				title="Check with the simulator"

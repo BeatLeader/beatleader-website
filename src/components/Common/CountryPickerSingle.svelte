@@ -266,7 +266,14 @@
 </script>
 
 <div class="selectContainer">
-	<Select value={selected} {itemFilter} {items} {Item} Selection={Item} isSearchable={true} on:select />
+	<Select
+		value={selected ? {value: selected, label: selected} : null}
+		{itemFilter}
+		{items}
+		{Item}
+		Selection={Item}
+		isSearchable={true}
+		on:select />
 </div>
 
 <style>

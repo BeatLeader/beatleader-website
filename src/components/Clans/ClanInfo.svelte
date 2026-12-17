@@ -24,6 +24,10 @@
 	import createClanService from '../../services/beatleader/clan';
 	import Confirmation from '../Common/Confirmation.svelte';
 	import Badge from '../Common/Badge.svelte';
+	import ReportButton from '../Moderation/ReportButton.svelte';
+	import {TARGET_CLAN, AREA_CLANS, moderationInfo, loadModerationPermissions, canEditAs} from '../../utils/moderation';
+	import {reeApi} from '../../utils/reesabers';
+	import {errorText} from '../../utils/notify';
 
 	export let clan;
 	export let enableCreateMode = false;
@@ -43,6 +47,9 @@
 	let confirmedOperation = null;
 	let pendingText = null;
 	let error = null;
+
+	let moderatorDeleting = false;
+	let deleteReason = '';
 
 	let name = '';
 	let tag = '';
@@ -136,7 +143,7 @@
 				clanRankingDiscordHook,
 				icon: iconData ?? iconUrl,
 			};
-			if (clan?.id) updatedClan = await clanService.update(clanData);
+			if (clan?.id) updatedClan = await clanService.update(clanData, undefined, null, isClanModerator);
 			else updatedClan = await clanService.create(clanData);
 
 			editMode = false;
@@ -187,6 +194,26 @@
 		await executeOperation(async () => clanService.remove(clan));
 
 		dispatch('removed', {...clan});
+	}
+
+	async function onModeratorRemove() {
+		if (!clan?.id || !deleteReason.trim()) return;
+
+		error = null;
+		pendingText = 'Deleting the clan...';
+
+		const removed = await executeOperation(async () => {
+			await reeApi('DELETE', `clan?id=${clan.id}&reason=${encodeURIComponent(deleteReason.trim())}`).catch(e => {
+				throw errorText(e, "Couldn't delete the clan");
+			});
+			return true;
+		});
+
+		if (removed) {
+			moderatorDeleting = false;
+			deleteReason = '';
+			dispatch('removed', {...clan});
+		}
 	}
 
 	async function onLeave() {
@@ -261,6 +288,9 @@
 
 	$: hasInvitation = clan?.id && $account?.clanRequest?.length && !!$account.clanRequest.find(r => r.id === clan.id);
 	$: isFounder = clan?.id && clan?.leaderID === $account?.player?.playerId;
+	$: loadModerationPermissions($account?.player?.playerInfo?.role);
+	$: isClanModerator =
+		!!clan?.id && !isFounder && canEditAs($moderationInfo, $account?.player?.playerId, null, clan?.leaderID, AREA_CLANS);
 	$: canLeave =
 		clan?.id && clan?.leaderID !== $account?.player?.playerId && !!$account.player?.playerInfo.clans?.find(c => c.id === clan.id);
 	$: isBanned = clan?.id && $account?.bannedClans?.length && !!$account.bannedClans.find(b => b.id === clan.id);
@@ -386,6 +416,7 @@
 						</section>
 					{/if}
 
+					{#if !isClanModerator}
 					<div class="hooks">
 						<span><b>Hooks for global map updates:</b></span>
 						{#each clanRankingDiscordHook as redirectUrl, idx}
@@ -451,6 +482,7 @@
 								<b>https://myclan.com/blcallback?action=join&player=76561198059961776</b> when NSGolova accepts your invitation.</span>
 						{/if}
 					</div>
+					{/if}
 				{/if}
 
 				{#if editMode}
@@ -502,6 +534,45 @@
 					</section>
 				{/if}
 
+				{#if isClanModerator && !noButtons && !editMode}
+					<section>
+						{#if pendingText}
+							<Spinner /> {pendingText}
+						{:else if moderatorDeleting}
+							<div class="moderator-delete">
+								<input
+									type="text"
+									maxlength="500"
+									placeholder="Why the clan is deleted"
+									bind:value={deleteReason}
+									on:keydown={e => e.key === 'Enter' && onModeratorRemove()} />
+								<Button
+									label="Delete"
+									iconFa="fas fa-trash-alt"
+									type="danger"
+									disabled={!deleteReason.trim()}
+									on:click={onModeratorRemove} />
+								<Button label="Cancel" type="default" on:click={() => ((moderatorDeleting = false), (error = null))} />
+							</div>
+							<span class="moderator-delete-hint"
+								>Members, history and captures go. The clan can be restored from the moderation page.</span>
+						{:else}
+							<Button
+								label="Edit clan"
+								iconFa="fas fa-user-shield"
+								type="primary"
+								title="Edit as a moderator"
+								on:click={() => (editMode = true)} />
+							<Button
+								label="Delete clan"
+								iconFa="fas fa-trash-alt"
+								type="danger"
+								title="Delete as a moderator"
+								on:click={() => (moderatorDeleting = true)} />
+						{/if}
+					</section>
+				{/if}
+
 				{#if canLeave && !noButtons}
 					<section>
 						<Confirmation {pendingText} {confirmedOperation}>
@@ -511,6 +582,19 @@
 								type="lessdanger"
 								on:click={() => (confirmedOperation = onLeave)} />
 						</Confirmation>
+					</section>
+				{/if}
+
+				{#if clan?.id && !noButtons && !editMode && !isFounder}
+					<section>
+						<ReportButton
+							label="Report clan"
+							type="lessdanger"
+							noMargin={false}
+							targetType={TARGET_CLAN}
+							targetId={clan.id}
+							targetName={`[${clan.tag}] ${clan.name}`}
+							ownerId={clan.leaderID} />
 					</section>
 				{/if}
 
@@ -535,6 +619,30 @@
 {/if}
 
 <style>
+	.moderator-delete {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5em;
+		align-items: center;
+	}
+
+	.moderator-delete input {
+		flex: 1;
+		min-width: 12em;
+		padding: 0.4em 0.6em;
+		border-radius: 6px;
+		border: 1px solid rgba(255, 255, 255, 0.2);
+		background: rgba(0, 0, 0, 0.3);
+		color: inherit;
+	}
+
+	.moderator-delete-hint {
+		display: block;
+		margin-top: 0.4em;
+		font-size: 0.8em;
+		opacity: 0.7;
+	}
+
 	.clan-info {
 		width: 100%;
 	}

@@ -3,7 +3,20 @@
 	import {fade} from 'svelte/transition';
 	import ssrConfig from '../ssr-config';
 	import createAccountStore from '../stores/beatleader/account';
-	import {loadModerationInfo} from '../utils/moderation';
+	import {
+		loadModerationInfo,
+		hasPermission,
+		AREA_PRESETS,
+		AREA_CLANS,
+		PERMISSION_ALIAS_REQUESTS,
+		PERMISSION_COUNTRY_REQUESTS,
+		PERMISSION_FAILED_SCORES,
+		PERMISSION_NAME_HISTORY_REMOVALS,
+		PERMISSION_PASSWORD_RESETS,
+		PERMISSION_PROFILE_FLAGS,
+		PERMISSION_PROFILE_REVIEWS,
+		PERMISSION_SCORE_DELETIONS,
+	} from '../utils/moderation';
 	import {errorText} from '../utils/notify';
 	import Switcher from '../components/Common/Switcher.svelte';
 	import Spinner from '../components/Common/Spinner.svelte';
@@ -14,10 +27,19 @@
 	import ModerationLog from '../components/Moderation/ModerationLog.svelte';
 	import ModerationEmotes from '../components/Moderation/ModerationEmotes.svelte';
 	import ModerationComments from '../components/Moderation/ModerationComments.svelte';
+	import CountryRequests from '../components/Admin/CountryRequests.svelte';
+	import AliasRequests from '../components/Admin/AliasRequests.svelte';
+	import ProfileReviews from '../components/Admin/ProfileReviews.svelte';
+	import ScoreDeletions from '../components/Admin/ScoreDeletions.svelte';
+	import FailedScores from '../components/Admin/FailedScores.svelte';
+	import ProfileFlags from '../components/Admin/ProfileFlags.svelte';
+	import PasswordResets from '../components/Admin/PasswordResets.svelte';
+	import NameHistoryRemovals from '../components/Admin/NameHistoryRemovals.svelte';
+	import StaffRoles from '../components/Admin/StaffRoles.svelte';
+	import ModerationDeletedClans from '../components/Moderation/ModerationDeletedClans.svelte';
 
 	export let tab = '';
-
-	const PRESETS_AREA = 1;
+	export let anticheat = false;
 
 	document.body.classList.remove('slim');
 
@@ -27,17 +49,47 @@
 	let error = null;
 
 	$: $account?.id, load();
-	$: presetsModerator = !!info?.myAreas.includes(PRESETS_AREA);
-	$: tabs = [
-		{id: 'reports', label: 'Reports', iconFa: 'fas fa-flag', panel: ModerationReports},
-		presetsModerator && {id: 'comments', label: 'Comments', iconFa: 'fas fa-comments', panel: ModerationComments},
-		presetsModerator && {id: 'hidden', label: 'Hidden presets', iconFa: 'fas fa-eye-slash', panel: ModerationHiddenPresets},
-		presetsModerator && {id: 'emotes', label: 'Emotes', iconFa: 'far fa-face-smile', panel: ModerationEmotes},
-		{id: 'restrictions', label: 'Restrictions', iconFa: 'fas fa-user-lock', panel: ModerationRestrictions},
-		{id: 'moderators', label: 'Moderators', iconFa: 'fas fa-user-shield', panel: ModerationModerators},
-		{id: 'log', label: 'Log', iconFa: 'fas fa-clipboard-list', panel: ModerationLog},
-	].filter(Boolean);
+	$: title = anticheat ? 'Anti-Cheat' : 'Moderation';
+	$: tabs = info ? buildTabs(info, anticheat) : [];
 	$: current = tabs.find(t => t.id === tab) ?? tabs[0];
+
+	function buildTabs(info, anticheat) {
+		const myAreas = info.myAreas ?? [];
+		const can = permission => hasPermission(info, permission);
+		const mod = (id, label, iconFa, panel) => ({id, label, iconFa, panel, props: {info}});
+		const tool = (id, label, iconFa, panel) => ({id, label, iconFa, panel, props: {}});
+
+		if (anticheat) {
+			return [
+				can(PERMISSION_SCORE_DELETIONS) && tool('scoredeletions', 'Score deletions', 'fas fa-trash-alt', ScoreDeletions),
+				can(PERMISSION_FAILED_SCORES) && tool('failedscores', 'Failed scores', 'fa fa-file-excel', FailedScores),
+				can(PERMISSION_PROFILE_FLAGS) && tool('profileflags', 'Profile flags', 'fas fa-user-secret', ProfileFlags),
+			].filter(Boolean);
+		}
+
+		const reports = info.reportTargets.some(t => myAreas.includes(t.area));
+		const restrictions = info.restrictionTypes.some(t => myAreas.includes(t.area));
+		const presets = myAreas.includes(AREA_PRESETS);
+		const clans = myAreas.includes(AREA_CLANS);
+
+		return [
+			reports && mod('reports', 'Reports', 'fas fa-flag', ModerationReports),
+			presets && mod('comments', 'Comments', 'fas fa-comments', ModerationComments),
+			presets && mod('hidden', 'Hidden presets', 'fas fa-eye-slash', ModerationHiddenPresets),
+			presets && mod('emotes', 'Emotes', 'far fa-face-smile', ModerationEmotes),
+			clans && tool('deletedclans', 'Deleted clans', 'fas fa-trash-arrow-up', ModerationDeletedClans),
+			can(PERMISSION_COUNTRY_REQUESTS) && tool('countries', 'Country requests', 'fas fa-earth-europe', CountryRequests),
+			can(PERMISSION_ALIAS_REQUESTS) && tool('aliases', 'Alias requests', 'fas fa-at', AliasRequests),
+			can(PERMISSION_PROFILE_REVIEWS) && tool('profilereviews', 'Profile reviews', 'fas fa-id-card', ProfileReviews),
+			can(PERMISSION_PASSWORD_RESETS) && tool('passwordresets', 'Password resets', 'fas fa-key', PasswordResets),
+			can(PERMISSION_NAME_HISTORY_REMOVALS) && tool('namehistory', 'Name history removals', 'fas fa-eraser', NameHistoryRemovals),
+			restrictions && mod('restrictions', 'Restrictions', 'fas fa-user-lock', ModerationRestrictions),
+			(myAreas.length || info.myPermissions?.length || info.head || info.admin) &&
+				mod('moderators', 'Moderators', 'fas fa-user-shield', ModerationModerators),
+			info.manageableRoles?.length && tool('roles', 'Roles', 'fas fa-user-tie', StaffRoles),
+			info.logAreas?.length && mod('log', 'Log', 'fas fa-clipboard-list', ModerationLog),
+		].filter(Boolean);
+	}
 
 	async function load() {
 		try {
@@ -50,22 +102,24 @@
 </script>
 
 <svelte:head>
-	<title>Moderation / {ssrConfig.name}</title>
+	<title>{title} / {ssrConfig.name}</title>
 </svelte:head>
 
 <section class="moderation-page" transition:fade|global>
-	<h1 class="mod-title">Moderation</h1>
+	<h1 class="mod-title">{title}</h1>
 
 	{#if !info && !error}
 		<div class="mod-message"><Spinner /></div>
 	{:else if error}
 		<div class="mod-message">{error}</div>
-	{:else if !info.myAreas.length}
-		<div class="mod-message">Only moderators can see this page.</div>
+	{:else if !tabs.length}
+		<div class="mod-message">Only {anticheat ? 'anti-cheat staff' : 'moderators'} can see this page.</div>
 	{:else}
-		<Switcher values={tabs} value={current} on:change={e => navigate(`/moderation/${e.detail.id}`)} />
+		<Switcher values={tabs} value={current} on:change={e => navigate(`/${anticheat ? 'anticheat' : 'moderation'}/${e.detail.id}`)} />
 		<div class="mod-box content-box">
-			<svelte:component this={current.panel} {info} />
+			{#key current.id}
+				<svelte:component this={current.panel} {...current.props} />
+			{/key}
 		</div>
 	{/if}
 </section>
@@ -219,7 +273,7 @@
 		vertical-align: middle;
 	}
 
-	.moderation-page :global(input[type='text']) {
+	:global(:where(.moderation-page) input[type='text']) {
 		padding: 0.4em 0.7em;
 		border: 1px solid color-mix(in srgb, var(--textColor, white) 15%, transparent);
 		border-radius: 8px;

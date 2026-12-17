@@ -1,82 +1,98 @@
 <script>
-	import Dialog from '../Common/Dialog.svelte';
-	import Select from 'svelte-select';
 	import {createEventDispatcher} from 'svelte';
+	import Dialog from '../Common/Dialog.svelte';
+	import {restrictionDurations} from '../../utils/moderation';
 
 	const dispatch = createEventDispatcher();
 
 	export let playerId;
+	export let playerName = null;
 	export let accountStore;
 
-	let durations = [
-		{
-			label: 'Day',
-			value: 60 * 60 * 24,
-		},
-		{
-			label: 'Week',
-			value: 60 * 60 * 24 * 7,
-		},
-		{
-			label: '30 days',
-			value: 60 * 60 * 24 * 30,
-		},
-		{
-			label: 'Permanent',
-			value: 0,
-		},
-	];
+	let reason = '';
+	let duration = null;
 
-	let reason;
-	let duration;
+	$: ready = !!reason.trim() && duration != null;
 
 	function ban() {
-		accountStore.banPlayer(playerId, reason, duration.value);
+		if (!ready) return;
 
+		accountStore.banPlayer(playerId, reason.trim(), duration);
 		dispatch('finished');
 	}
 </script>
 
-<div class="container">
-	<Dialog
-		type="confirm"
-		title="Ban player"
-		okButton="Ban"
-		cancelButton="Cancel"
-		okButtonDisabled={reason == undefined || duration == undefined}
-		on:confirm={() => ban()}
-		on:cancel={() => dispatch('finished')}>
-		<div slot="content">
-			<div>
-				<label>Reason:</label>
-				<input type="text" bind:value={reason} placeholder="Ban reason" class="sponsor-input" />
-			</div>
-			<div class="duration-container">
-				<label>Duration:</label>
-				<div class="select-container">
-					<Select bind:value={duration} items={durations} isSearchable={true} />
-				</div>
+<Dialog
+	type="confirm"
+	title={playerName ? `Ban ${playerName}` : 'Ban player'}
+	okButton="Ban"
+	okButtonType="danger"
+	okButtonDisabled={!ready}
+	on:confirm={ban}
+	on:cancel={() => dispatch('finished')}>
+	<div slot="content" class="ban-form">
+		<div class="ban-field">
+			<span>For</span>
+			<div class="ban-durations">
+				{#each restrictionDurations as item}
+					<button class="ban-duration" class:active={duration === item.value} on:click={() => (duration = item.value)}
+						>{item.label}</button>
+				{/each}
 			</div>
 		</div>
-	</Dialog>
-</div>
+
+		<label class="ban-field">
+			<span>Reason</span>
+			<input type="text" bind:value={reason} maxlength="500" placeholder="Shown on the profile and in the log" />
+		</label>
+	</div>
+</Dialog>
 
 <style>
-	.container {
+	.ban-form {
 		display: flex;
 		flex-direction: column;
+		gap: 0.8em;
+		min-width: min(28em, 80vw);
 	}
 
-	.duration-container {
+	.ban-field {
 		display: flex;
+		flex-direction: column;
+		gap: 0.3em;
 	}
 
-	.select-container {
-		display: grid;
+	.ban-field > span {
+		font-weight: 600;
+	}
+
+	.ban-durations {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.3em;
+	}
+
+	.ban-duration {
+		padding: 0.25em 0.7em;
+		border: 1px solid color-mix(in srgb, var(--textColor, white) 15%, transparent);
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--textColor, white) 5%, transparent);
+		color: inherit;
+		cursor: pointer;
+	}
+
+	.ban-duration.active {
+		border-color: var(--beatleader-primary);
+		background: color-mix(in srgb, var(--beatleader-primary) 30%, transparent);
+	}
+
+	input[type='text'] {
 		width: 100%;
-	}
-
-	:global(.container .ss-modal) {
-		--itemHoverBG: #eb008c;
+		padding: 0.45em 0.7em;
+		border: 1px solid color-mix(in srgb, var(--textColor, white) 15%, transparent);
+		border-radius: 8px;
+		background: rgb(0 0 0 / 30%);
+		color: inherit;
+		font: inherit;
 	}
 </style>

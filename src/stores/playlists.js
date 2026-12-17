@@ -167,6 +167,7 @@ function fromServer(info) {
 		guid: info.guid,
 		type: info.type,
 		role: info.role,
+		canModerate: !!info.canModerate,
 		revision: info.revision,
 		shareCount: info.shareCount ?? 0,
 		pinCount: info.pinCount ?? 0,

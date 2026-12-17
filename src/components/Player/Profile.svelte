@@ -9,6 +9,7 @@
 	import Avatar from './Avatar.svelte';
 	import AvatarOverlayIcons from './AvatarOverlayIcons.svelte';
 	import ProfileHeaderInfo from './ProfileHeaderInfo.svelte';
+	import ProfileActions from './ProfileActions.svelte';
 
 	import ContentBox from '../Common/ContentBox.svelte';
 	import Error from '../Common/Error.svelte';
@@ -32,6 +33,9 @@
 	import Snow from '../Common/Snow.svelte';
 	import Cat from '../Common/Cat.svelte';
 	import ExperienceBlock from './Profile/ExperienceBlock.svelte';
+	import {moderationInfo, loadModerationPermissions, canEditAs, AREA_PROFILES} from '../../utils/moderation';
+	import {reeApi} from '../../utils/reesabers';
+	import {errorText} from '../../utils/notify';
 
 	export let playerData;
 	export let isLoading = false;
@@ -99,21 +103,26 @@
 	async function onSaveEditModel() {
 		if (!$editModel) return;
 
-		let {profileAppearance, country, avatar, message, name, ...data} = $editModel?.data ?? {};
+		let {profileAppearance, country, countryMessage, avatar, message, name, ...data} = $editModel?.data ?? {};
 
 		profileAppearance = profileAppearance?.length ? profileAppearance?.join(',') : '';
 		country =
 			country?.length && (country !== playerData?.playerInfo?.country?.country?.toLowerCase() ?? '') ? country.toUpperCase() : null;
 
+		const privileged = isAdmin || isBotOwner || isProfileModerator;
+
 		data = {...data, profileAppearance};
-		if (country) data.country = country;
+		if (country && privileged) data.country = country;
 		if (name != playerData?.name) data.name = name;
 		if (message?.length) data.message = message;
 		if (!data?.effectName?.length) data.effectName = '';
 
 		try {
 			$editModel.isSaving = true;
-			if (isAdmin || isBotOwner) {
+			if (country && !privileged) {
+				await requestCountryChange(country, countryMessage);
+			}
+			if (privileged) {
 				data.id = playerData?.playerId;
 			}
 			await account.update(data, avatar);
@@ -129,6 +138,21 @@
 			if ($editModel) $editModel.isSaving = false;
 		}
 	}
+	async function requestCountryChange(country, message) {
+		await reeApi('POST', 'user/countryrequest', {country, message: message?.trim() || null}).catch(e => {
+			throw errorText(e, 'Could not send the country change request');
+		});
+
+		$editModel.data.country = playerData?.playerInfo?.country?.country?.toLowerCase() ?? '';
+		$editModel.data.countryMessage = '';
+		addNotification({
+			text: 'Country change request sent. Most are decided within minutes, check it in the profile editor.',
+			position: 'top-right',
+			type: 'success',
+			removeAfter: 5000,
+		});
+	}
+
 	function successToast(text) {
 		addNotification({
 			text: text,
@@ -234,6 +258,8 @@
 
 	$: isMain = playerId && $account?.id === playerId;
 	$: isAdmin = $account?.player?.role?.includes('admin');
+	$: loadModerationPermissions($account?.player?.playerInfo?.role);
+	$: isProfileModerator = !isMain && !isAdmin && canEditAs($moderationInfo, $account?.id, playerInfo?.role, playerId, AREA_PROFILES);
 	$: checkBotOwnership(playerId, $account?.id, playerInfo?.bot);
 	$: profileAppearance = playerData?.profileSettings?.profileAppearance;
 	$: cover = !$editModel?.avatarOverlayEdit && ($editModel ? $editModel?.data?.profileCover : playerData?.profileSettings?.profileCover);
@@ -328,14 +354,25 @@
 	{/if}
 	<AvatarOverlay withCover={cover} data={$editModel?.data ?? playerData?.profileSettings} />
 	{#if !SCREENSHOT_MODE}
-		<div class="share-buttons-container" style="margin: 0; padding: 0;">
-			<Button type="text" title="Share profile link" iconFa="fas fa-share-from-square" cls="shareButton" on:click={copyUrl} />
-		</div>
-		<div class="share-buttons-container" style="margin: 0; padding: 0;">
+		<div class="share-buttons-container header-actions">
+			{#if !$editModel}
+				<ProfileActions {playerId} {name} {playerInfo} />
+			{/if}
+			<Button
+				type="text"
+				title="Share profile link"
+				iconFa="fas fa-share-from-square"
+				cls="shareButton profile-header-action"
+				on:click={copyUrl} />
 			{#if screenshoting}
 				<div class="screenshotSpinner"><Spinner /></div>
 			{:else}
-				<Button type="text" title="Screenshot profile" iconFa="fas fa-camera" cls="screenshotButton" on:click={takeScreenshot} />
+				<Button
+					type="text"
+					title="Screenshot profile"
+					iconFa="fas fa-camera"
+					cls="screenshotButton profile-header-action"
+					on:click={takeScreenshot} />
 			{/if}
 		</div>
 	{/if}
@@ -401,6 +438,7 @@
 				{playerId}
 				{roles}
 				{isBotOwner}
+				{isProfileModerator}
 				profileAppearance={playerData?.profileSettings?.profileAppearance ?? null}
 				bind:editModel={$editModel}
 				bind:zIndex
@@ -572,35 +610,24 @@
 		height: 110%;
 	}
 
-	:global(.shareButton) {
-		font-size: 1.5em !important;
-		position: absolute !important;
-		right: 2em;
-		top: 0em;
+	.header-actions {
+		position: absolute;
+		top: 0;
+		right: 0.6em;
 		z-index: 5;
-		text-shadow: 1px 1px 5px #00000069;
-	}
-	:global(.shareButton:hover) {
-		scale: 1.1;
+		display: flex;
+		align-items: center;
+		gap: 0.75em;
+		margin: 0;
+		padding: 0;
 	}
 
-	:global(.screenshotButton) {
-		font-size: 1.5em !important;
-		position: absolute !important;
-		right: 0.4em;
-		top: 0em;
-		z-index: 5;
-		text-shadow: 1px 1px 5px #00000069;
-	}
-	:global(.screenshotButton:hover) {
-		scale: 1.1;
-	}
-
-	:global(.screenshotSpinner) {
-		position: absolute !important;
-		right: 1.2em;
-		top: 1em;
-		z-index: 5;
+	.header-actions :global(.shareButton),
+	.header-actions :global(.screenshotButton),
+	.header-actions :global(.screenshotSpinner) {
+		position: relative !important;
+		top: auto;
+		right: auto;
 	}
 	:global(.inner-modal) {
 		z-index: 10 !important;

@@ -329,6 +329,10 @@
 		leaderboardStore.fetch(currentLeaderboardId, currentType, currentPage, {...currentFilters});
 	}
 
+	function onScoresMigrated() {
+		leaderboardStore.fetch(currentLeaderboardId, currentType, currentPage, {...currentFilters}, true);
+	}
+
 	function onPageChanged(event) {
 		if (event.detail.initial || !Number.isFinite(event.detail.page)) return;
 
@@ -922,7 +926,7 @@
 			{#if $leaderboardStore}
 				{#if type !== 'accsaber'}
 					<nav class="diff-switch">
-						<LeaderboardActionButtons {account} {leaderboard} {votingStore} {diffs} />
+						<LeaderboardActionButtons {account} {leaderboard} {votingStore} {diffs} on:migrated={onScoresMigrated} />
 
 						<Switcher values={typeOptions} value={currentTypeOption} on:change={onTypeChanged} />
 
