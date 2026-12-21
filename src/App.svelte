@@ -70,6 +70,7 @@
 		ReplayedLanding: () => import('./pages/ReplayedLanding.svelte'),
 		ClansMap: () => import('./pages/ClansMap.svelte'),
 		SongSuggestMap: () => import('./pages/SongSuggestMap.svelte'),
+		Recommendations: () => import('./pages/Recommendations.svelte'),
 		GigaMap: () => import('./pages/GigaMap.svelte'),
 		AdminPage: () => import('./pages/Admin.svelte'),
 		Week100Page: () => import('./pages/Week100.svelte'),
@@ -579,6 +580,11 @@
 					<Route path="/songsuggestmap" let:location>
 						{#await pageImports.SongSuggestMap() then module}
 							<svelte:component this={module.default} {location} />
+						{/await}
+					</Route>
+					<Route path="/recommendations">
+						{#await pageImports.Recommendations() then module}
+							<svelte:component this={module.default} />
 						{/await}
 					</Route>
 					<Route path="/datavis/gigamap50" let:location>

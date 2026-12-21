@@ -520,6 +520,20 @@
 				</div>
 
 				<div class="dropdown-item">
+					<a href="/recommendations" aria-label="Recommendations" on:click|preventDefault={() => navigate('/recommendations')}>
+						<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+							<path
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								stroke-width="2"
+								d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+						</svg>
+
+						Recommendations
+					</a>
+				</div>
+
+				<div class="dropdown-item">
 					<a
 						href="/events"
 						aria-label="Events"
@@ -747,6 +761,23 @@
 			</svg>
 
 			Maps
+		</a>
+
+		<a
+			href="/recommendations"
+			aria-label="Recommendations"
+			title="Song recommendations"
+			on:click|preventDefault={() => navigate('/recommendations')}
+			class="tablet-and-up">
+			<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+				<path
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					stroke-width="2"
+					d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+			</svg>
+
+			For You
 		</a>
 
 		<a
@@ -1160,6 +1191,23 @@
 		}
 		.logo-container.tablet {
 			display: none !important;
+		}
+	}
+
+	/* Icons only, for the others to fit */
+	@media screen and (min-width: 768px) and (max-width: 1150px) {
+		nav > .right > a[href='/recommendations'],
+		nav > .right > a[href='/settings'] {
+			font-size: 0;
+		}
+
+		nav > .right > a[href='/recommendations'] svg,
+		nav > .right > a[href='/settings'] svg {
+			margin-right: 0;
+		}
+
+		nav > .right > a[href='/settings'] .notification-badge {
+			font-size: 1rem;
 		}
 	}
 
