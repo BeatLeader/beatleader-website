@@ -6,10 +6,12 @@
 	import Spinner from '../components/Common/Spinner.svelte';
 	import PresetEditor from '../components/Presets/PresetEditor.svelte';
 	import InstallPath from '../components/Presets/InstallPath.svelte';
+	import {presetsListUrl} from '../utils/reesabers';
 
 	document.body.classList.remove('slim');
 
 	const account = createAccountStore();
+	const listUrl = presetsListUrl();
 </script>
 
 <svelte:head>
@@ -17,7 +19,7 @@
 </svelte:head>
 
 <section class="publish-page" transition:fade|global>
-	<a class="publish-back" href="/reepresets" on:click|preventDefault={() => navigate('/reepresets')}
+	<a class="publish-back" href={listUrl} on:click|preventDefault={() => navigate(listUrl)}
 		><i class="fas fa-arrow-left"></i> All presets</a>
 	<h1 class="publish-title">Publish a ReeSabers preset</h1>
 	<p class="publish-intro">

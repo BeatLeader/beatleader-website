@@ -1,6 +1,8 @@
 <script>
 	import {navigate} from 'svelte-routing';
 	import {fade, slide} from 'svelte/transition';
+	import {pageFade} from '../utils/view-transition';
+	import {keepPresetsList, takeReturnedList} from '../utils/preset-morph';
 	import {cubicOut} from 'svelte/easing';
 	import {MetaTags} from 'svelte-meta-tags';
 	import ssrConfig from '../ssr-config';
@@ -15,7 +17,7 @@
 	} from '../utils/filters';
 	import {debounce} from '../utils/debounce';
 	import {errorText, useNotify} from '../utils/notify';
-	import {presetParts, presetTags, reeApi, isAdminRole, loadPresetEmotes} from '../utils/reesabers';
+	import {presetParts, presetTags, reeApi, isAdminRole, loadPresetEmotes, rememberPresetsList} from '../utils/reesabers';
 	import AsideBox from '../components/Common/AsideBox.svelte';
 	import Pager from '../components/Common/Pager.svelte';
 	import Button from '../components/Common/Button.svelte';
@@ -91,9 +93,11 @@
 	let search = filters.search;
 	let styleOpen = !!filters.tags;
 
-	let presets = [];
-	let totalItems = 0;
-	let loading = true;
+	const cached = takeReturnedList(listQuery(currentPage, filters));
+
+	let presets = cached?.presets ?? [];
+	let totalItems = cached?.totalItems ?? 0;
+	let loading = !cached;
 	let error = null;
 	let requestId = 0;
 
@@ -102,9 +106,10 @@
 
 	document.body.classList.remove('slim');
 	loadPresetEmotes();
-	fetchPresets(currentPage, filters);
+	fetchPresets(currentPage, filters, !!cached);
 
 	$: location && onLocationChanged(location);
+	$: rememberPresetsList(presetsUrl(filters, currentPage));
 	$: loggedIn = !!$account?.id;
 	$: isAdmin = isAdminRole($account?.player?.playerInfo?.role);
 	$: myPresets = loggedIn && filters.player === $account.id;
@@ -123,15 +128,16 @@
 					? "You haven't published a preset yet."
 					: 'No presets yet.';
 
+	function presetsUrl(filters, page) {
+		const query = buildSearchFromFiltersWithDefaults(filters, params);
+		return `/reepresets/${page}${query.length ? '?' + query : ''}`;
+	}
+
 	function pageFromProp() {
 		return parseInt(page, 10) || 1;
 	}
 
-	async function fetchPresets(pageNumber, currentFilters) {
-		const id = ++requestId;
-		loading = true;
-		error = null;
-
+	function listQuery(pageNumber, currentFilters) {
 		const query = new URLSearchParams({
 			page: pageNumber,
 			count: ITEMS_PER_PAGE,
@@ -141,14 +147,23 @@
 		for (const key of QUERY_FILTERS) {
 			if (currentFilters[key]) query.set(key, currentFilters[key]);
 		}
+		return query.toString();
+	}
 
+	async function fetchPresets(pageNumber, currentFilters, quiet = false) {
+		const id = ++requestId;
+		if (!quiet) loading = true;
+		error = null;
+
+		const query = listQuery(pageNumber, currentFilters);
 		try {
 			const result = await reeApi('GET', `reepresets?${query}`);
 			if (id !== requestId) return;
 			presets = result.data;
 			totalItems = result.metadata.total;
+			keepPresetsList(query, presets, totalItems);
 		} catch (e) {
-			if (id !== requestId) return;
+			if (id !== requestId || quiet) return;
 			presets = [];
 			totalItems = 0;
 			error = e.message;
@@ -184,9 +199,7 @@
 	function apply(newFilters, newPage = 1, replace = false) {
 		filters = newFilters;
 		currentPage = newPage;
-		const query = buildSearchFromFiltersWithDefaults(filters, params);
-		const url = `/reepresets/${currentPage}${query.length ? '?' + query : ''}`;
-		window.history[replace ? 'replaceState' : 'pushState']({}, '', url);
+		window.history[replace ? 'replaceState' : 'pushState']({}, '', presetsUrl(filters, currentPage));
 		fetchPresets(currentPage, filters);
 	}
 
@@ -232,7 +245,7 @@
 </svelte:head>
 
 <section class="align-content">
-	<article class="page-content" transition:fade|global>
+	<article class="page-content" transition:pageFade|global>
 		<div class="presets-switcher">
 			<TabSwitcher values={tabOptions} value={currentTab} on:change={e => onTabChanged(e.detail)} />
 		</div>
@@ -326,7 +339,7 @@
 		</div>
 	</article>
 
-	<aside transition:fade|global>
+	<aside transition:pageFade|global>
 		<AsideBox title="Filters" faicon="fas fa-filter" boolname={isMobile ? 'presetsFiltersShownMobile' : 'presetsFiltersShown'}>
 			<section class="filter search-filter" class:has-value={search.length}>
 				<i class="fas fa-search"></i>

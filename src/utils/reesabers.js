@@ -179,6 +179,31 @@ export const presetAuthors = preset =>
 
 export const joinNames = names => (names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}`);
 
+export function presetGalleryItems(preset) {
+	const items = [...(preset.media ?? [])];
+	if (preset.previewLink) {
+		const preview = {
+			id: 'preview',
+			type: 0,
+			preview: true,
+			link: preset.previewHd ?? preset.previewStill ?? preset.previewLink,
+			fallback: preset.previewHd ? preset.previewStill : null,
+			thumb: preset.previewStill ?? preset.previewLink,
+		};
+		items.splice(preset.coverLink && items.length ? 1 : 0, 0, preview);
+	}
+	if (preset.previewSwing) {
+		items.push({
+			id: 'swing',
+			type: 0,
+			swing: true,
+			link: preset.previewSwing,
+			thumb: preset.previewSwingPoster ?? preset.previewSwing,
+		});
+	}
+	return items;
+}
+
 const presetKeys = new Map();
 export const setPresetKey = (presetId, key) => (key ? presetKeys.set(Number(presetId), key) : presetKeys.delete(Number(presetId)));
 export const getPresetKey = presetId => presetKeys.get(Number(presetId)) ?? null;
@@ -190,6 +215,22 @@ function withPresetKey(url) {
 }
 
 export const presetPageUrl = (presetId, key = null) => `${location.origin}/reepreset/${presetId}${key ? `?key=${key}` : ''}`;
+
+const PRESETS_LIST_KEY = 'reepresets-list';
+
+export function rememberPresetsList(url) {
+	try {
+		sessionStorage.setItem(PRESETS_LIST_KEY, url);
+	} catch {}
+}
+
+export function presetsListUrl() {
+	try {
+		return sessionStorage.getItem(PRESETS_LIST_KEY) || '/reepresets';
+	} catch {
+		return '/reepresets';
+	}
+}
 
 export const presetDownloadUrl = (presetId, fileId) => BL_API_URL + withPresetKey(`reepreset/${presetId}/download?fileId=${fileId}`);
 

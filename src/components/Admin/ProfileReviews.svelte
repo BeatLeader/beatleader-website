@@ -3,6 +3,7 @@
 	import {BL_API_URL} from '../../network/queues/beatleader/api-queue';
 	import {dateFromUnix, formatDateRelative, getTimeStringColor} from '../../utils/date';
 	import {formatNumber} from '../../utils/format';
+	import {debounce} from '../../utils/debounce';
 	import Pager from '../Common/Pager.svelte';
 	import Button from '../Common/Button.svelte';
 	import Spinner from '../Common/Spinner.svelte';
@@ -33,6 +34,7 @@
 	let page = 1;
 	let status = 'all';
 	let type = 'all';
+	let search = '';
 	let loading = false;
 	let error = null;
 	let running = false;
@@ -45,10 +47,12 @@
 		return text?.length ? text.replace(/^"|"$/g, '') : `Request failed (${response.status})`;
 	}
 
-	async function fetchReviews(page, status, type) {
+	async function fetchReviews(page, status, type, search) {
 		const params = new URLSearchParams({page, count: itemsPerPage});
 		if (status != 'all') params.set('status', status);
 		if (type != 'all') params.set('type', type);
+		const term = search.trim();
+		if (term) params.set('search', term);
 
 		loading = true;
 		error = null;
@@ -76,7 +80,7 @@
 		} finally {
 			running = false;
 		}
-		fetchReviews(page, status, type);
+		fetchReviews(page, status, type, search);
 	}
 
 	function reportText(report) {
@@ -113,18 +117,26 @@
 	}
 
 	function setFilter(filter, value) {
-		if (filter == 'status') status = value;
-		else type = value;
+		({status, type, search} = {status, type, search, [filter]: value});
 		page = 1;
 	}
 
-	$: fetchReviews(page, status, type);
+	const onSearchInput = debounce(e => setFilter('search', e.target.value), 500);
+
+	$: fetchReviews(page, status, type, search);
 </script>
 
 <div class="list-toolbar">
 	<div class="filters">
 		<Select value={status} options={statuses} fontSize={0.8} fontPadding={0.4} on:change={e => setFilter('status', e.detail.value)} />
 		<Select value={type} options={types} fontSize={0.8} fontPadding={0.4} on:change={e => setFilter('type', e.detail.value)} />
+		<label
+			class="search"
+			class:has-value={search.trim().length}
+			title="Matches the player id, the current name and both names of a name change">
+			<i class="fas fa-search"></i>
+			<input type="text" placeholder="Player name or id" value={search} on:input={onSearchInput} />
+		</label>
 		{#if reviews}
 			<span class="total">{formatNumber(total, 0)} {total == 1 ? 'change' : 'changes'}</span>
 		{/if}
@@ -176,7 +188,10 @@
 							on:click={() => navigate(`/u/${review.playerId}`)} />
 						<div class="meta">
 							<span class="chip">{review.initial ? 'Sign-up name' : typeLabels[review.type]}</span>
-							<span class="time" style="color: {getTimeStringColor(review.timeset)}" title={dateFromUnix(review.timeset)?.toLocaleString()}>
+							<span
+								class="time"
+								style="color: {getTimeStringColor(review.timeset)}"
+								title={dateFromUnix(review.timeset)?.toLocaleString()}>
 								{formatDateRelative(dateFromUnix(review.timeset))}
 							</span>
 						</div>
@@ -233,7 +248,10 @@
 								Reverted to <b>{review.revertedTo}</b>
 							{:else if review.revertedTo}
 								Reverted to
-								<button class="thumb small {review.type}" title="Zoom in" on:click={() => openZoom(review, review.revertedTo)}>
+								<button
+									class="thumb small {review.type}"
+									title="Zoom in"
+									on:click={() => openZoom(review, review.revertedTo)}>
 									<img src={review.revertedTo} alt="Reverted to" loading="lazy" />
 								</button>
 							{:else}
@@ -283,6 +301,44 @@
 		flex-wrap: wrap;
 		gap: 0.4em;
 		font-size: 0.95em;
+	}
+
+	.search {
+		display: flex;
+		align-items: center;
+		gap: 0.5em;
+		flex: 0 1 16em;
+		min-width: 10em;
+		padding: 0.35em 0.7em;
+		border: 1px solid var(--faded);
+		border-radius: 4px;
+		background-color: var(--dimmed);
+		font-size: 0.85em;
+		cursor: text;
+	}
+
+	.search:hover,
+	.search:focus-within {
+		background-color: var(--background);
+	}
+
+	.search.has-value {
+		border-color: rgba(255, 100, 150, 0.5);
+	}
+
+	.search i {
+		color: var(--faded, #999);
+	}
+
+	.search input {
+		flex: 1;
+		min-width: 0;
+		padding: 0;
+		border: none;
+		outline: none;
+		background: transparent;
+		color: inherit;
+		font: inherit;
 	}
 
 	.run-button {
@@ -570,6 +626,10 @@
 	@media screen and (max-width: 767px) {
 		.review {
 			grid-template-columns: 1fr;
+		}
+
+		.search {
+			flex: 1 1 100%;
 		}
 	}
 </style>

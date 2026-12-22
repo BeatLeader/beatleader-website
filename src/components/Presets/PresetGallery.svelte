@@ -1,5 +1,5 @@
 <script>
-	import {presetViewerUrl, isVideoLink, PRESET_VISIBILITY} from '../../utils/reesabers';
+	import {presetViewerUrl, presetGalleryItems, isVideoLink, PRESET_VISIBILITY} from '../../utils/reesabers';
 	import {openLightbox} from '../../utils/lightbox';
 
 	export let preset;
@@ -11,7 +11,7 @@
 	let viewerFileId = preset.previewFileId ?? preset.files[0]?.id ?? null;
 	let failed = new Set();
 
-	$: items = galleryItems(preset);
+	$: items = presetGalleryItems(preset);
 	$: if (selected >= items.length) selected = items.length ? 0 : VIEWER;
 	$: item = selected === VIEWER ? null : items[selected];
 	$: posterImage = (preset.coverLink && !isVideoLink(preset.coverLink) ? preset.coverLink : null) ?? preset.previewStill ?? null;
@@ -28,31 +28,6 @@
 			pictures.map(media => ({src: source(media, failed), alt: preset.name})),
 			pictures.indexOf(item)
 		);
-	}
-
-	function galleryItems(preset) {
-		const items = [...(preset.media ?? [])];
-		if (preset.previewLink) {
-			const preview = {
-				id: 'preview',
-				type: 0,
-				preview: true,
-				link: preset.previewHd ?? preset.previewStill ?? preset.previewLink,
-				fallback: preset.previewHd ? preset.previewStill : null,
-				thumb: preset.previewStill ?? preset.previewLink,
-			};
-			items.splice(preset.coverLink && items.length ? 1 : 0, 0, preview);
-		}
-		if (preset.previewSwing) {
-			items.push({
-				id: 'swing',
-				type: 0,
-				swing: true,
-				link: preset.previewSwing,
-				thumb: preset.previewSwingPoster ?? preset.previewSwing,
-			});
-		}
-		return items;
 	}
 
 	function thumbLabel(media, index) {
@@ -153,6 +128,10 @@
 		object-fit: contain;
 		border: none;
 		display: block;
+	}
+
+	:global(html.preset-morph) .gallery-main {
+		view-transition-name: preset-media;
 	}
 
 	.gallery-main img.zoomable {

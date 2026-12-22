@@ -19,6 +19,8 @@
 	export let idx = 0;
 	export let store = null;
 	export let playerFailedCount = 0;
+	export let selected = false;
+	export let busy = false;
 
 	const dispatch = createEventDispatcher();
 
@@ -61,7 +63,9 @@
 		class="song-score {type.tone}"
 		in:fly|global={{x: 300, delay: idx * 30, duration: 500}}
 		out:fade|global={{duration: 100}}
-		class:with-details={showDetails}>
+		class:with-details={showDetails}
+		class:selected
+		class:busy>
 		<div class="icons up-to-tablet">
 			<Icons {song} {diffInfo} replayLink={score.replay} altReplay={true} />
 		</div>
@@ -111,6 +115,14 @@
 
 		<div class="failure">
 			<div class="failed-player">
+				<input
+					type="checkbox"
+					class="failed-score-select"
+					checked={selected}
+					disabled={busy}
+					title="Select for Retry or Allow, shift+click selects a range"
+					aria-label="Select the failed score"
+					on:click={e => dispatch('select', {shiftKey: e.shiftKey})} />
 				<Avatar {player} cls="is-32x32 clickable" on:click={navigateToPlayer} />
 				<div class="player-info">
 					<PlayerNameWithFlag {player} on:click={navigateToPlayer} />
@@ -119,7 +131,8 @@
 							<span class="chip" title={account.title}><i class={account.icon}></i> {account.name}</span>
 						{/if}
 						{#if joined}
-							<span class="chip" class:warning={joined.fresh} title="Joined {joined.date.toLocaleString()}">joined {joined.relative}</span>
+							<span class="chip" class:warning={joined.fresh} title="Joined {joined.date.toLocaleString()}"
+								>joined {joined.relative}</span>
 						{/if}
 						{#if playerInfo?.rank}
 							<span class="chip" title="Global rank and pp"
@@ -156,9 +169,19 @@
 			</div>
 
 			<div class="action-buttons">
-				<Button title="Delete the failed score" label="Delete" noMargin={true} type="danger" on:click={() => store.deleteScore(score.id)} />
+				<Button
+					title="Delete the failed score"
+					label="Delete"
+					noMargin={true}
+					type="danger"
+					on:click={() => store.deleteScore(score.id)} />
 				{#if score.replay?.length}
-					<Button title="Run the checks again" label="Retry" noMargin={true} type="primary" on:click={() => store.retryScore(score.id)} />
+					<Button
+						title="Run the checks again"
+						label="Retry"
+						noMargin={true}
+						type="primary"
+						on:click={() => store.retryScore(score.id)} />
 					<Button
 						title="Post the score without the checks"
 						label="Allow"
@@ -198,6 +221,26 @@
 
 	.song-score.technical {
 		border-left-color: #e8c34a;
+	}
+
+	.song-score.selected {
+		background-color: color-mix(in srgb, var(--beatleader-primary, #eb008c) 8%, transparent);
+	}
+
+	.song-score.busy {
+		opacity: 0.5;
+		pointer-events: none;
+		transition: opacity 200ms;
+	}
+
+	/* Not .select, Bulma draws a dropdown chevron on it */
+	.failed-score-select {
+		flex-shrink: 0;
+		width: 1.1em;
+		height: 1.1em;
+		margin: 0;
+		cursor: pointer;
+		accent-color: var(--beatleader-primary, #eb008c);
 	}
 
 	.song-score .icons.up-to-tablet + .main {

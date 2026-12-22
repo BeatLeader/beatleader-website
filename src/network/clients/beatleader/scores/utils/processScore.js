@@ -71,6 +71,7 @@ export const processScore = s => {
 					}
 				: null,
 		},
+		twitchVideo: s?.twitchVod ?? null,
 		fetchedAt: new Date(),
 		lastUpdated: new Date(),
 		player: s?.player ? processPlayer(s?.player) : null,

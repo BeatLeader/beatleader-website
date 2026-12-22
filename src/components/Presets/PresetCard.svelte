@@ -6,7 +6,6 @@
 	import {onDestroy} from 'svelte';
 	import {slide} from 'svelte/transition';
 	import {cubicOut} from 'svelte/easing';
-	import {navigate} from 'svelte-routing';
 	import {
 		presetParts,
 		flagsToList,
@@ -21,6 +20,7 @@
 	} from '../../utils/reesabers';
 	import {loadGifFrames, frameDelayMs} from '../../utils/gif';
 	import {presetGlow, SPREAD_LOCAL} from '../../utils/presetGlow';
+	import {openPresetPage, prefetchPresetPage, morphTarget} from '../../utils/preset-morph';
 	import EmoteIcon from './EmoteIcon.svelte';
 
 	export let preset;
@@ -54,6 +54,7 @@
 	let touchStart = null;
 	let swiped = false;
 	let swiping = false;
+	let opening = false;
 
 	$: badges = [
 		...flagsToList(preset.parts, presetParts).map(part => ({title: part.label, iconFa: part.iconFa})),
@@ -61,6 +62,7 @@
 		visibilityBadges[preset.visibility],
 	].filter(Boolean);
 	$: url = `/reepreset/${preset.id}`;
+	$: morphing = $morphTarget === preset.id;
 	$: authors = presetAuthors(preset);
 	$: authorNames = joinNames(authors.map(author => author.name));
 	$: coverImage = preset.coverLink && !isVideoLink(preset.coverLink) ? preset.coverLink : null;
@@ -172,12 +174,18 @@
 		swiping = false;
 	}
 
-	function openPreset() {
+	function onMainPointerDown(e) {
+		if (e.pointerType !== 'touch' && e.button === 0) prefetchPresetPage(preset.id);
+	}
+
+	async function openPreset() {
 		if (swiped) {
 			swiped = false;
 			return;
 		}
-		navigate(url);
+		opening = true;
+		await openPresetPage(preset.id, url);
+		opening = false;
 	}
 
 	function scrub(e) {
@@ -205,6 +213,8 @@
 	class:open
 	class:raised
 	class:seen={seenState === 'seen'}
+	class:opening
+	class:morphing
 	style="--dropdown-height: {dropdownHeight}px"
 	role="group"
 	on:mouseenter={() => setOpen(true, 120)}
@@ -222,7 +232,7 @@
 		{/if}
 	</div>
 
-	<a class="card-main" href={url} on:click|preventDefault={openPreset}>
+	<a class="card-main" href={url} on:click|preventDefault={openPreset} on:pointerdown={onMainPointerDown}>
 		<div
 			class="preset-cover"
 			class:scrubbable={!!previewGif}
@@ -351,6 +361,38 @@
 
 	.preset-card.raised {
 		z-index: 5;
+	}
+
+	.preset-card.opening {
+		cursor: progress;
+	}
+
+	.preset-card.opening .preset-cover {
+		filter: brightness(0.75);
+		transition: filter 0.2s ease;
+	}
+
+	.preset-card.morphing .card-surface {
+		view-transition-name: preset-shell;
+	}
+
+	.preset-card.morphing .preset-cover {
+		filter: none;
+		view-transition-name: preset-media;
+	}
+
+	.preset-card.morphing .preset-name {
+		view-transition-name: preset-title;
+	}
+
+	.preset-card.morphing .preset-author {
+		view-transition-name: preset-authors;
+	}
+
+	.preset-card.morphing .preset-cover-badges,
+	.preset-card.morphing .preset-seen,
+	.preset-card.morphing .preset-removed {
+		visibility: hidden;
 	}
 
 	.card-surface {
@@ -733,5 +775,55 @@
 	.df-download {
 		flex: none;
 		color: var(--beatleader-primary);
+	}
+
+	:global(html.preset-morph nav.ssr-page-container) {
+		view-transition-name: preset-nav;
+	}
+
+	:global(html.preset-morph::view-transition-group(*)) {
+		animation-duration: 0.45s;
+		animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+	}
+
+	:global(html.preset-morph::view-transition-group(preset-nav)) {
+		z-index: 1;
+	}
+
+	:global(html.preset-morph::view-transition-old(preset-media)),
+	:global(html.preset-morph::view-transition-new(preset-media)) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	:global(html.preset-morph::view-transition-old(preset-shell)),
+	:global(html.preset-morph::view-transition-new(preset-shell)) {
+		width: 100%;
+		height: 100%;
+		object-fit: none;
+		object-position: left top;
+	}
+
+	:global(html.preset-morph::view-transition-old(preset-shell)),
+	:global(html.preset-morph::view-transition-old(root)) {
+		animation: 0.2s ease-out both preset-morph-out;
+	}
+
+	:global(html.preset-morph::view-transition-new(preset-shell)),
+	:global(html.preset-morph::view-transition-new(root)) {
+		animation: 0.3s 0.15s ease-out both preset-morph-in;
+	}
+
+	@keyframes -global-preset-morph-out {
+		to {
+			opacity: 0;
+		}
+	}
+
+	@keyframes -global-preset-morph-in {
+		from {
+			opacity: 0;
+		}
 	}
 </style>

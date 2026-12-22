@@ -268,7 +268,7 @@
 
 		{#if shownIcons.includes('twitch') && twitchUrl && twitchUrl.length}
 			<a class="video" href={twitchUrl} target="_blank" rel="noreferrer">
-				<Button iconFa="fab fa-twitch" type="twitch" title="Twitch VOD preview" animated={true} noMargin={true} />
+				<Button iconFa="fab fa-twitch" type="twitch" title="Watch on Twitch (stream VOD)" animated={true} noMargin={true} />
 			</a>
 		{/if}
 

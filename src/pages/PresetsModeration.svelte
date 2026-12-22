@@ -2,7 +2,7 @@
 	import {navigate} from 'svelte-routing';
 	import {fade} from 'svelte/transition';
 	import ssrConfig from '../ssr-config';
-	import {reeApi} from '../utils/reesabers';
+	import {reeApi, presetsListUrl} from '../utils/reesabers';
 	import Pager from '../components/Common/Pager.svelte';
 	import Spinner from '../components/Common/Spinner.svelte';
 	import FormattedDate from '../components/Common/FormattedDate.svelte';
@@ -20,6 +20,8 @@
 	];
 
 	document.body.classList.remove('slim');
+
+	const listUrl = presetsListUrl();
 
 	let page = 1;
 	let entries = [];
@@ -49,8 +51,7 @@
 </svelte:head>
 
 <section class="log-page" transition:fade|global>
-	<a class="log-back" href="/reepresets" on:click|preventDefault={() => navigate('/reepresets')}
-		><i class="fas fa-arrow-left"></i> All presets</a>
+	<a class="log-back" href={listUrl} on:click|preventDefault={() => navigate(listUrl)}><i class="fas fa-arrow-left"></i> All presets</a>
 	<h1 class="log-title">Presets moderation log</h1>
 
 	{#if loading && !entries.length}

@@ -160,7 +160,10 @@
 							</span>
 						</div>
 					{/if}
-					<Icons icons={['replay', 'analyzer', 'altReplay', 'download', 'delete']} score={score?.score} />
+					<Icons
+						icons={['replay', 'analyzer', 'altReplay', 'download', 'twitch', 'delete']}
+						score={score?.score}
+						twitchUrl={score?.twitchVideo?.url} />
 					<div class="buttons-container">
 						<span>
 							<ReportButton

@@ -1,7 +1,8 @@
 <script>
 	import {getContext} from 'svelte';
 	import {navigate} from 'svelte-routing';
-	import {fade} from 'svelte/transition';
+	import {pageFade} from '../utils/view-transition';
+	import {takePresetRequest, closePresetPage} from '../utils/preset-morph';
 	import {MetaTags} from 'svelte-meta-tags';
 	import {errorText, useNotify} from '../utils/notify';
 	import ssrConfig from '../ssr-config';
@@ -15,6 +16,7 @@
 		getPresetKey,
 		presetPageUrl,
 		presetAuthors,
+		presetsListUrl,
 		joinNames,
 		COLLABORATION,
 		PRESET_VISIBILITY,
@@ -37,6 +39,7 @@
 
 	const account = createAccountStore();
 	const notify = useNotify();
+	const listUrl = presetsListUrl();
 	const {open, close} = getContext('simple-modal');
 
 	const CONFIRM_ACTIONS = {
@@ -93,7 +96,7 @@
 		const key = new URLSearchParams(location.search).get('key');
 		if (key) setPresetKey(presetId, key);
 		try {
-			preset = await reeApi('GET', `reepreset/${presetId}`);
+			preset = await (takePresetRequest(presetId) ?? reeApi('GET', `reepreset/${presetId}`));
 			if (preset.linkKey) setPresetKey(presetId, preset.linkKey);
 			error = null;
 		} catch (e) {
@@ -149,7 +152,7 @@
 		try {
 			await reeApi('DELETE', `reepreset/${preset.id}${reason.trim() ? `?reason=${encodeURIComponent(reason.trim())}` : ''}`);
 			notify('Preset deleted', 'success');
-			navigate('/reepresets');
+			navigate(listUrl);
 		} catch (e) {
 			fail(e);
 			busy = false;
@@ -200,7 +203,7 @@
 					collaborators: (preset.collaborators ?? []).filter(c => c.player.id !== currentId && !c.pending),
 				};
 			} else {
-				navigate('/reepresets');
+				navigate(listUrl);
 			}
 		} catch (e) {
 			fail(e);
@@ -240,8 +243,8 @@
 	<title>{metaTitle}</title>
 </svelte:head>
 
-<section class="preset-page" transition:fade|global>
-	<a class="back" href="/reepresets" on:click|preventDefault={() => navigate('/reepresets')}
+<section class="preset-page" transition:pageFade|global>
+	<a class="back" href={listUrl} on:click|preventDefault={() => closePresetPage(preset, listUrl)}
 		><i class="fas fa-arrow-left"></i> All presets</a>
 
 	{#if loading && !preset}

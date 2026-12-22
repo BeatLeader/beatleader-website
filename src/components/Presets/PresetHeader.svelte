@@ -394,6 +394,7 @@
 	}
 
 	.pr-name {
+		display: inline-block;
 		color: color-mix(in srgb, var(--textColor, white) 80%, transparent) !important;
 		font-weight: 600;
 	}
@@ -516,6 +517,18 @@
 		align-self: center;
 		padding: 0 0.6em;
 		z-index: 1;
+	}
+
+	:global(html.preset-morph) .preset-header-box {
+		view-transition-name: preset-shell;
+	}
+
+	:global(html.preset-morph) .pr-name {
+		view-transition-name: preset-title;
+	}
+
+	:global(html.preset-morph) .authors {
+		view-transition-name: preset-authors;
 	}
 
 	@media screen and (max-width: 767px) {

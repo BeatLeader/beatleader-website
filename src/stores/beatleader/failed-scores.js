@@ -4,6 +4,10 @@ import process from '../../network/clients/beatleader/scores/utils/process';
 
 export const FAILED_SCORES_PER_PAGE = 20;
 
+const UPLOADED = 1;
+const NON_PB = 2;
+const posted = status => status == UPLOADED || status == NON_PB;
+
 let store = null;
 let storeSubCount = 0;
 export default (refreshOnCreate = true) => {
@@ -77,10 +81,13 @@ export default (refreshOnCreate = true) => {
 
 		let result;
 		try {
-			const response = await fetch(BL_API_URL + `user/failedscore/retry?id=${id}&allow=${allow}`, {credentials: 'include', method: 'POST'});
+			const response = await fetch(BL_API_URL + `user/failedscore/retry?id=${id}&allow=${allow}`, {
+				credentials: 'include',
+				method: 'POST',
+			});
 			if (response.ok) {
 				const upload = await response.json();
-				result = {ok: upload?.status == 1 || upload?.status == 2, text: upload?.description};
+				result = {ok: posted(upload?.status), text: upload?.description};
 			} else {
 				result = {ok: false, text: await readError(response)};
 			}
@@ -91,6 +98,45 @@ export default (refreshOnCreate = true) => {
 		const name = score?.leaderboard?.song?.name ?? 'Score';
 		update({notice: {...result, text: `${allow ? 'Allowed' : 'Retried'} ${name}${result.text ? ': ' + result.text : ''}`}});
 		fetchScores();
+	};
+
+	function batchNotice(results, names, allow) {
+		const uploaded = results.filter(r => r.status == UPLOADED).length;
+		const nonPb = results.filter(r => r.status == NON_PB).length;
+		const problems = results.filter(r => !posted(r.status));
+
+		const parts = [`${uploaded} uploaded`];
+		if (nonPb) parts.push(`${nonPb} not a PB`);
+		if (problems.length) parts.push(`${problems.length} not posted`);
+
+		return {
+			ok: !problems.length,
+			text: `${allow ? 'Allowed' : 'Retried'} ${results.length} ${results.length == 1 ? 'score' : 'scores'}: ${parts.join(', ')}`,
+			details: problems.map(r => `${names[r.id] ?? 'Score ' + r.id}: ${r.description ?? 'not posted'}`),
+		};
+	}
+
+	const retryScores = async (ids, allow = false) => {
+		if (!ids?.length || totalScores.batch) return;
+
+		const names = Object.fromEntries((totalScores.scores ?? []).map(s => [s.score.id, s.leaderboard?.song?.name]));
+		update({batch: {ids, allow}, notice: null});
+
+		let notice;
+		try {
+			const response = await fetch(BL_API_URL + 'user/failedscores/retry', {
+				credentials: 'include',
+				method: 'POST',
+				headers: {'Content-Type': 'application/json'},
+				body: JSON.stringify({ids, allow}),
+			});
+			notice = response.ok ? batchNotice(await response.json(), names, allow) : {ok: false, text: await readError(response)};
+		} catch (e) {
+			notice = {ok: false, text: e.message};
+		}
+
+		update({batch: null, notice});
+		await fetchScores();
 	};
 
 	const clearNotice = () => update({notice: null});
@@ -117,6 +163,7 @@ export default (refreshOnCreate = true) => {
 		refresh,
 		deleteScore,
 		retryScore,
+		retryScores,
 		clearNotice,
 		fetchScores,
 	};

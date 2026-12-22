@@ -1,6 +1,6 @@
 <script>
 	import {navigate} from 'svelte-routing';
-	import {fade} from 'svelte/transition';
+	import {pageFade} from '../utils/view-transition';
 	import ssrConfig from '../ssr-config';
 	import createAccountStore from '../stores/beatleader/account';
 	import {
@@ -105,7 +105,7 @@
 	<title>{title} / {ssrConfig.name}</title>
 </svelte:head>
 
-<section class="moderation-page" transition:fade|global>
+<section class="moderation-page" transition:pageFade|global>
 	<h1 class="mod-title">{title}</h1>
 
 	{#if !info && !error}

@@ -30,6 +30,7 @@
 	const shortHash = hash => (hash ?? '').slice(0, 7).toLowerCase();
 	const uploaded = time => (time ? formatDate(dateFromUnix(time), 'medium', null) : 'unknown date');
 	const plural = (count, word) => `${formatNumber(count, 0)} ${word}${count === 1 ? '' : 's'}`;
+	const versionNumber = songId => songId.match(/x*$/)[0].length + 1;
 
 	function pickVersion(item) {
 		const {value, mode} = targets.leaderboard;
@@ -89,11 +90,7 @@
 	$: targetUrl = target ? `/leaderboard/global/${target.leaderboardId}/1` : null;
 	$: modes = groupByMode(version?.difficulties ?? []);
 	$: anyRanked = source?.status === DifficultyStatus.ranked || target?.status === DifficultyStatus.ranked;
-	$: versionNumbers = Object.fromEntries(
-		(targets ? [targets.version, ...targets.versions] : []).sort((a, b) => a.uploadTime - b.uploadTime).map((v, i) => [v.songId, i + 1])
-	);
-	$: newestId =
-		targets?.versions?.length && targets.versions[0].uploadTime > (current?.uploadTime ?? 0) ? targets.versions[0].songId : null;
+	$: newestId = targets?.versions?.[0]?.songId.length > current?.songId.length ? targets.versions[0].songId : null;
 </script>
 
 <div use:portal>
@@ -102,7 +99,7 @@
 			<div slot="content" class="migrate-form">
 				<p>
 					Moved <b>{plural(result.moved, 'score')}</b> of {plural(result.players, 'player')} to {diffName(target?.difficultyName)}
-					{target?.modeName} of version {versionNumbers[versionId]}.
+					{target?.modeName} of version {versionNumber(versionId)}.
 				</p>
 				{#if result.kept}
 					<p>{plural(result.kept, 'player')} already had a score there, theirs stayed on this leaderboard.</p>
@@ -136,7 +133,7 @@
 							<img src={current.coverImage} alt="" />
 							<div class="version-info">
 								<span class="version-title">
-									Version {versionNumbers[current.songId]}
+									Version {versionNumber(current.songId)}
 									<span class="diff-name" style="--diff-color: {diffColor(source.difficultyName)}"
 										>{diffName(source.difficultyName)} {source.modeName}</span>
 								</span>
@@ -158,7 +155,7 @@
 										<img src={item.coverImage} alt="" loading="lazy" />
 										<div class="version-info">
 											<span class="version-title">
-												Version {versionNumbers[item.songId]}
+												Version {versionNumber(item.songId)}
 												{#if item.songId === newestId}<span class="newest-tag">Newest</span>{/if}
 											</span>
 											<span class="version-meta"

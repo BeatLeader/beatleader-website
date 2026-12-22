@@ -246,6 +246,7 @@ export const DEFAULT_CONFIG = {
 		oneclick: true,
 		preview: false,
 		replay: true,
+		twitch: true,
 		delete: true,
 		analyzer: true,
 		altReplay: false,

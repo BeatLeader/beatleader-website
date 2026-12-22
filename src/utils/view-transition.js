@@ -1,4 +1,7 @@
+import {fade} from 'svelte/transition';
+
 let returnTarget = null; // {originUrl, playerId}
+let morphing = false;
 
 export const isViewTransitionAvailable = () =>
 	!!document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -11,7 +14,20 @@ export const getReturningPlayerId = () => returnTarget?.playerId ?? null;
 
 const clearReturnTarget = () => (returnTarget = null);
 
-const waitForElement = (selector, timeout = 600) =>
+export const pageFade = (node, params) => (morphing ? {duration: 0} : fade(node, params));
+
+export const morph = (className, update) => {
+	morphing = true;
+	document.documentElement.classList.add(className);
+	const transition = document.startViewTransition(update);
+	transition.finished.finally(() => {
+		morphing = false;
+		document.documentElement.classList.remove(className);
+	});
+	return transition;
+};
+
+export const waitForElement = (selector, timeout = 600) =>
 	new Promise(resolve => {
 		const started = performance.now();
 		const check = () => {
