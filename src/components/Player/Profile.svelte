@@ -33,6 +33,7 @@
 	import Snow from '../Common/Snow.svelte';
 	import Cat from '../Common/Cat.svelte';
 	import ExperienceBlock from './Profile/ExperienceBlock.svelte';
+	import RichPresence from './Profile/RichPresence.svelte';
 	import {moderationInfo, loadModerationPermissions, canEditAs, AREA_PROFILES} from '../../utils/moderation';
 	import {reeApi} from '../../utils/reesabers';
 	import {errorText} from '../../utils/notify';
@@ -485,6 +486,10 @@
 </ContentBox>
 
 <SummaryBox {playerId} {playerData} {scoresStats} {accBadges} {skeleton} {profileAppearance} {ssBadges} bind:editModel={$editModel} />
+
+{#if playerData?.profileSettings?.richPresenceEnabled}
+	<RichPresence {playerId} richPresence={playerData?.playerInfo?.richPresence} viewPermissions={playerData?.profileSettings?.streamingViewPermissions} isOwner={isMain} />
+{/if}
 
 <ExperienceBlock {playerInfo} canPrestige={isMain} />
 

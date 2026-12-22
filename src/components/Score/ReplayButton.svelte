@@ -1,6 +1,7 @@
 <script>
 	import Button from '../Common/Button.svelte';
-	import {BL_REPLAYS_URL} from '../../network/queues/beatleader/api-queue';
+	import {beatLeaderPlayerUrl, openReplay} from '../../utils/replay-overlay';
+	import {getNotificationsContext} from 'svelte-notifications';
 	import {configStore} from '../../stores/config';
 
 	export let score;
@@ -12,7 +13,7 @@
 			} else if (webPlayer == 'chroviewer') {
 				return `https://chroviewer.com/?replayUrl=${score.replay}`
 			} else {
-				return `${BL_REPLAYS_URL}?link=${score.replay}`;
+				return `${beatLeaderPlayerUrl(webPlayer)}?link=${score.replay}`;
 			}
 		} else if (score.id) {
 			if (webPlayer == 'arcviewer') {
@@ -20,15 +21,17 @@
 			} else if (webPlayer == 'chroviewer') {
 				return `https://chroviewer.com/?scoreIdBL=${score.id}`;
 			} else {
-				return `${BL_REPLAYS_URL}?scoreId=${score.id}`;
+				return `${beatLeaderPlayerUrl(webPlayer)}?scoreId=${score.id}`;
 			}
 		}
 		return null;
 	}
 
 	$: replayUrl = webPlayerLink(score, $configStore.preferences.webPlayer);
+
+	const {addNotification} = getNotificationsContext();
 </script>
 
 {#if replayUrl}
-	<Button iconFa="fas fa-solid fa-play" title="Watch Replay" animated={true} noMargin={true} href={replayUrl} newTab={true} />
+	<Button iconFa="fas fa-solid fa-play" title="Watch Replay" animated={true} noMargin={true} url={replayUrl} urltarget="_blank" on:click={() => openReplay(replayUrl, {addNotification})} />
 {/if}

@@ -15,6 +15,9 @@
 	import PinnedScores from '../Player/PinnedScores.svelte';
 	import {debounce} from '../../utils/debounce';
 	import {BL_API_URL} from '../../network/queues/beatleader/api-queue';
+	import Spinner from '../Common/Spinner.svelte';
+	import {streamPermission} from '../../stores/beatleader/player-stream';
+	import {errorText, useNotify} from '../../utils/notify';
 	import {deepClone} from '../../utils/js';
 
 	export let animationSign = 1;
@@ -77,6 +80,12 @@
 		{name: 'Attempts', value: 'attempts'},
 	];
 
+	const permissionOptions = [
+		{name: 'Private', value: 'private'},
+		{name: 'Friends', value: 'friends'},
+		{name: 'Public', value: 'public'},
+	];
+
 	const DEFAULT_SCORE_SORTING_STYLE = 'select';
 	const DEFAULT_SERVICE = 'last';
 
@@ -129,6 +138,9 @@
 
 	let isUpdating = false;
 	let followersPublic = true;
+	let streaming = {richPresenceEnabled: false, streamingViewPermissions: 'private', streamingCommentPermissions: 'private'};
+	let savingStreaming = 0;
+	const notify = useNotify();
 
 	async function toggleFollowersPublic() {
 		if (isUpdating) return;
@@ -144,9 +156,35 @@
 		}
 	}
 
+	async function saveStreaming(key, value) {
+		const previous = streaming[key];
+		streaming = {...streaming, [key]: value};
+		savingStreaming++;
+		try {
+			await account.update({[key]: value});
+			// the account store keeps the old profile until its refresh, and re-applies it on every update
+			const settings = $account?.player?.profileSettings;
+			if (settings) settings[key] = value;
+			streaming = {...streaming, [key]: value};
+		} catch (err) {
+			streaming = {...streaming, [key]: previous};
+			notify(typeof err === 'string' && err.length ? err : errorText(err, 'Could not save the setting'));
+		} finally {
+			savingStreaming--;
+		}
+	}
+
 	function updateProfileSettings(account) {
 		if (account) {
 			followersPublic = !account.hideFriends;
+		}
+		const settings = account?.player?.profileSettings;
+		if (settings) {
+			streaming = {
+				richPresenceEnabled: settings.richPresenceEnabled ?? false,
+				streamingViewPermissions: streamPermission(settings.streamingViewPermissions),
+				streamingCommentPermissions: streamPermission(settings.streamingCommentPermissions),
+			};
 		}
 	}
 
@@ -229,6 +267,38 @@
 						fontSize={12}
 						design="slider"
 						on:click={() => toggleFollowersPublic()} />
+				</div>
+			</section>
+
+			<section class="option full" id="profile-streaming">
+				<label title="Streaming and rich presence settings">Streaming & Presence (saved automatically, account synced):</label>
+				{#if savingStreaming}
+					<Spinner />
+				{/if}
+				<div class="single" title="Enable rich presence for your profile">
+					<Switch
+						disabled={savingStreaming > 0}
+						value={streaming.richPresenceEnabled}
+						label="Rich presence enabled"
+						fontSize={12}
+						design="slider"
+						on:click={() => saveStreaming('richPresenceEnabled', !streaming.richPresenceEnabled)} />
+				</div>
+				<div class="streaming-options">
+					<section class="option" id="profile-streaming-view">
+						<label title="Who can view your stream">Streaming view permissions</label>
+						<Select
+							value={streaming.streamingViewPermissions}
+							options={permissionOptions}
+							on:change={e => saveStreaming('streamingViewPermissions', e.detail.value)} />
+					</section>
+					<section class="option" id="profile-streaming-comments">
+						<label title="Who can comment on your stream">Streaming comment permissions</label>
+						<Select
+							value={streaming.streamingCommentPermissions}
+							options={permissionOptions}
+							on:change={e => saveStreaming('streamingCommentPermissions', e.detail.value)} />
+					</section>
 				</div>
 			</section>
 		{/if}
@@ -427,6 +497,12 @@
 		flex-wrap: wrap;
 		justify-content: space-evenly;
 		padding: 0.5em;
+	}
+	.streaming-options {
+		display: grid;
+		grid-template-columns: repeat(2, 1fr);
+		grid-gap: 1em;
+		margin-top: 0.5em;
 	}
 	.followers-switches {
 		display: flex;

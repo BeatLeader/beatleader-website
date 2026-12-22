@@ -83,6 +83,7 @@
 		GlobalStatsPage: () => import('./pages/GlobalStats.svelte'),
 		BeastiesNominations: () => import('./pages/BeastiesNominations.svelte'),
 		GamifiedVivifyPack: () => import('./pages/GamifiedVivifyPack.svelte'),
+		ReplaysAppPage: () => import('./pages/ReplaysApp.svelte'),
 	});
 
 	export let url = '';
@@ -351,6 +352,11 @@
 					</Route>
 					<Route path="/about">
 						{#await pageImports.AboutPage() then module}
+							<svelte:component this={module.default} />
+						{/await}
+					</Route>
+					<Route path="/app">
+						{#await pageImports.ReplaysAppPage() then module}
 							<svelte:component this={module.default} />
 						{/await}
 					</Route>

@@ -11,6 +11,8 @@
 	import Select from './Select.svelte';
 	import BadgeEdit from './BadgeEdit.svelte';
 	import Spinner from '../Common/Spinner.svelte';
+	import {REPLAYER_PLAYER, CLASSIC_PLAYER, playerChoice} from '../../utils/replay-overlay';
+	import {APP_NAME, APP_PLAYER} from '../../utils/native-app';
 
 	export let animationSign = 1;
 
@@ -20,8 +22,8 @@
 	const DEFAULT_ACC_CHART = 1;
 	const DEFAULT_SCORE_COMPARISON_METHOD = 'in-place';
 	const DEFAULT_ONECLICK_VALUE = 'modassistant';
-	const DEFAULT_WEB_PLAYER = 'beatleader';
-	const DEFAULT_MAP_PREVIEWER = 'arcviewer';
+	const DEFAULT_WEB_PLAYER = REPLAYER_PLAYER;
+	const DEFAULT_MAP_PREVIEWER = REPLAYER_PLAYER;
 	const DEFAULT_TIME_FORMAT = 'relative';
 	const DEFAULT_LINK_OPTION = 'thistab';
 	const DEFAULT_PLAYLIST_OPTION = 'selected';
@@ -196,15 +198,18 @@
 	];
 
 	const webPlayerOptions = [
-		{name: 'BeatLeader', value: DEFAULT_WEB_PLAYER},
+		{name: 'BeatLeader Replayer', value: DEFAULT_WEB_PLAYER},
+		{name: 'BeatLeader Classic Player', value: CLASSIC_PLAYER},
+		{name: APP_NAME, value: APP_PLAYER},
 		{name: 'ArcViewer', value: 'arcviewer'},
 		{name: 'ChroViewer', value: 'chroviewer'},
 	];
 
 	const mapPreviewerOptions = [
-		{name: 'ArcViewer', value: DEFAULT_MAP_PREVIEWER},
+		{name: 'BeatLeader Replayer', value: DEFAULT_MAP_PREVIEWER},
+		{name: 'ArcViewer', value: 'arcviewer'},
 		{name: 'ChroViewer', value: 'chroviewer'},
-	]
+	];
 
 	const linkOptions = [
 		{name: 'Popup', value: DEFAULT_LINK_OPTION},
@@ -260,8 +265,9 @@
 		if (config?.scoreComparison != currentScoreComparisonMethod)
 			currentScoreComparisonMethod = config?.scoreComparison?.method ?? DEFAULT_SCORE_COMPARISON_METHOD;
 		if (config?.preferences?.oneclick != currentOneclick) currentOneclick = config?.preferences?.oneclick ?? DEFAULT_ONECLICK_VALUE;
-		if (config?.preferences?.webPlayer != currentWebPlayer) currentWebPlayer = config?.preferences?.webPlayer ?? DEFAULT_WEB_PLAYER;
-		if (config?.preferences?.mapPreviewer != currentMapPreviewer) currentMapPreviewer = config?.preferences?.mapPreviewer ?? DEFAULT_MAP_PREVIEWER;
+		if (config?.preferences?.webPlayer != currentWebPlayer) currentWebPlayer = playerChoice(config?.preferences?.webPlayer) ?? DEFAULT_WEB_PLAYER;
+		if (config?.preferences?.mapPreviewer != currentMapPreviewer)
+			currentMapPreviewer = playerChoice(config?.preferences?.mapPreviewer) ?? DEFAULT_MAP_PREVIEWER;
 		if (config?.preferences?.linkOption != currentLinkOption) currentLinkOption = config?.preferences?.linkOption ?? DEFAULT_LINK_OPTION;
 		if (config?.scorePreferences?.dateFormat != currentTimeFormat)
 			currentTimeFormat = config?.scorePreferences?.dateFormat ?? DEFAULT_TIME_FORMAT;

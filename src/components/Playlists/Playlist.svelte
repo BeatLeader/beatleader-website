@@ -10,7 +10,7 @@
 	import FormattedDate from '../Common/FormattedDate.svelte';
 	import PlaylistInstallButton from './PlaylistInstallButton.svelte';
 	import {activePlaylistIcon, playlistTypeIcon} from './icons';
-	import {BL_REPLAYS_URL} from '../../network/queues/beatleader/api-queue';
+	import {beatLeaderPlayerUrl, openReplay} from '../../utils/replay-overlay';
 	import PlaylistSongs from './PlaylistSongs.svelte';
 	import ReplayPlaylistItems from './ReplayPlaylistItems.svelte';
 	import PlaylistShareDialog from './PlaylistShareDialog.svelte';
@@ -212,7 +212,7 @@
 	$: canStartVote = playlist?.role === 'owner' && isServerPlaylist && !playlist.source && !voting && playlistItemCount(playlist) > 0;
 	$: showVotesTab = !!playlist?.id && (voting || playlist.voteCount > 0);
 	$: if (!showVotesTab && tab === 'votes') tab = 'items';
-	$: watchAllUrl = isServerPlaylist && playlistItemCount(playlist) ? `${BL_REPLAYS_URL}?playlist=${playlistAccessId(playlist)}` : null;
+	$: watchAllUrl = isServerPlaylist && playlistItemCount(playlist) ? `${beatLeaderPlayerUrl($configStore.preferences.webPlayer)}?playlist=${playlistAccessId(playlist)}` : null;
 	$: canTidy = canModify && !replays && isServerPlaylist;
 	$: showOwner = playlist?.owner && playlist.owner.id != currentPlayerId;
 	$: visibility = visibilityOf(playlist);
@@ -384,7 +384,7 @@
 										<Button
 											url={watchAllUrl}
 											urltarget="_blank"
-											onlyurl={true}
+											on:click={() => openReplay(watchAllUrl, {addNotification})}
 											icon={playlistTypeIcon(true, '1.2em')}
 											title={replays
 												? 'Watch in the web player, one replay after another'

@@ -12,8 +12,10 @@
 	import SongScoreDetails from '../Player/SongScoreDetails.svelte';
 	import PlayerPerformance from '../Player/PlayerPerformance.svelte';
 	import Preview from '../Common/Preview.svelte';
+	import {beatLeaderPlayerUrl, openReplay} from '../../utils/replay-overlay';
+	import {getNotificationsContext} from 'svelte-notifications';
 	import {describePlatform, getControllerForEnum, getHeadsetForHMD} from '../../utils/beatleader/format';
-	import {BL_ANALYZER_URL, BL_REPLAYS_URL} from '../../network/queues/beatleader/api-queue';
+	import {BL_ANALYZER_URL} from '../../network/queues/beatleader/api-queue';
 	import {isPatron} from '../Player/Overlay/overlay';
 	import PlaylistButton from '../Playlists/PlaylistButton.svelte';
 	import createAccountStore from '../../stores/beatleader/account';
@@ -41,32 +43,10 @@
 	const dispatch = createEventDispatcher();
 
 	const {open} = getContext('simple-modal');
+	const {addNotification} = getNotificationsContext();
 	const account = createAccountStore();
 	const playlists = createPlaylistStore();
-	const showPreview = (e, previewLink) => {
-		if (e.ctrlKey || e.metaKey || window.event.ctrlKey ) {
-			openInBackground(previewLink);
-		} else if (document.body.clientWidth < 800 || $configStore.preferences.linkOption == 'newtab') {
-			window.open(previewLink, '_blank');
-		} else {
-			open(Preview, {previewLink});
-		}
-	};
-
-	function openInBackground(url) {
-		const a = document.createElement('a');
-		a.href = url;
-		a.setAttribute('target', '_blank');
-
-		let evt = new MouseEvent('click', {
-			bubbles: true,
-			cancelable: true,
-			view: window,
-			ctrlKey: true,
-			metaKey: true,
-		});
-		a.dispatchEvent(evt);
-	}
+	const showPreview = url => openReplay(url, {addNotification, preview: previewLink => open(Preview, {previewLink})});
 
 	function navigateToPlayer(player) {
 		if (!player) return;
@@ -89,6 +69,14 @@
 		$configStore?.leaderboardPreferences?.show?.date === true ||
 		(sortBy === 'date' && $configStore?.leaderboardPreferences?.show?.date === false);
 	$: isBot = score?.player?.playerInfo?.bot;
+	$: webPlayer = $configStore.preferences.webPlayer;
+	$: replayUrl = `${
+		webPlayer === 'arcviewer'
+			? 'https://allpoland.github.io/ArcViewer/?scoreID='
+			: webPlayer === 'chroviewer'
+				? 'https://chroviewer.com/?scoreIdBL='
+				: `${beatLeaderPlayerUrl(webPlayer)}?scoreId=`
+	}${score?.score.id}`;
 	$: isTemporary = score?.player?.playerInfo?.temporary;
 
 	let botEntry = null;
@@ -249,7 +237,7 @@
 						{#if $configStore?.leaderboardPreferences?.show?.analyzer !== false}
 							<Button
 								url={`${BL_ANALYZER_URL}?scoreId=${score?.score.id}`}
-								on:click={(e) => showPreview(e, `${BL_ANALYZER_URL}?scoreId=${score?.score.id}`)}
+								on:click={() => showPreview(`${BL_ANALYZER_URL}?scoreId=${score?.score.id}`)}
 								cls={'replay-button-alt' + (isPatron(accountRoles) ? '' : ' non-subscribed')}
 								icon="<div class='analyzer-icon'></div>"
 								title={'Reeplay Analyzer' + (isPatron(accountRoles) ? '' : ' (requires Patreon subscription)')}
@@ -257,19 +245,8 @@
 						{/if}
 						{#if $configStore?.leaderboardPreferences?.show?.replay !== false}
 							<Button
-								url={`${
-									$configStore.preferences.webPlayer === 'arcviewer'
-										? 'https://allpoland.github.io/ArcViewer/?scoreID='
-										: $configStore.preferences.webPlayer ==='chroviewer' ? `https://chroviewer.com/?scoreIdBL=` :`${BL_REPLAYS_URL}?scoreId=`
-								}${score?.score.id}`}
-								on:click={(e) =>
-									showPreview(e,
-										`${
-											$configStore.preferences.webPlayer === 'arcviewer'
-												? 'https://allpoland.github.io/ArcViewer/?scoreID='
-												: $configStore.preferences.webPlayer ==='chroviewer' ? `https://chroviewer.com/?scoreIdBL=` : `${BL_REPLAYS_URL}?scoreId=`
-										}${score?.score.id}`
-									)}
+								url={replayUrl}
+								on:click={() => showPreview(replayUrl)}
 								cls="replay-button-alt"
 								icon="<div class='replay-icon-alt'></div>"
 								title="Replay"

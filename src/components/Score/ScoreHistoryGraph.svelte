@@ -1,9 +1,11 @@
 <script>
-	import {BL_API_URL, BL_REPLAYS_URL, BL_ANALYZER_URL} from '../../network/queues/beatleader/api-queue';
+	import {BL_API_URL, BL_ANALYZER_URL} from '../../network/queues/beatleader/api-queue';
 	import {dateFromUnix, formatDate, formatDateRelative, getTimeStringColor} from '../../utils/date';
 	import Button from '../Common/Button.svelte';
 	import {configStore} from '../../stores/config';
 	import Preview from '../Common/Preview.svelte';
+	import {beatLeaderPlayerUrl, openReplay} from '../../utils/replay-overlay';
+	import {getNotificationsContext} from 'svelte-notifications';
 	import ScoreHistoryChart from '../Player/Charts/ScoreHistoryChart.svelte';
 	import {getContext} from 'svelte';
 	import PlayerPerformance from '../Player/PlayerPerformance.svelte';
@@ -100,13 +102,14 @@
 	}
 
 	const {open} = getContext('simple-modal');
-	const showPreview = previewLink => {
-		if (document.body.clientWidth < 800 || $configStore.preferences.linkOption == 'newtab') {
-			window.open(previewLink, '_blank');
-		} else {
-			open(Preview, {previewLink});
-		}
-	};
+	const {addNotification} = getNotificationsContext();
+	const showPreview = url => openReplay(url, {addNotification, preview: previewLink => open(Preview, {previewLink})});
+
+	function replayLink(replay, webPlayer) {
+		if (webPlayer === 'arcviewer') return `https://allpoland.github.io/ArcViewer/?replayURL=${replay}`;
+		if (webPlayer === 'chroviewer') return `https://chroviewer.com/?replayURL=${replay}`;
+		return `${beatLeaderPlayerUrl(webPlayer)}?link=${replay}`;
+	}
 
 	let graphPageIndex = 0;
 
@@ -224,19 +227,8 @@
 												noMargin={true} />
 										{/if}
 										<Button
-											url={`${
-												$configStore.preferences.webPlayer === 'arcviewer'
-													? 'https://allpoland.github.io/ArcViewer/?replayURL='
-													: $configStore.preferences.webPlayer ==='chroviewer' ? `https://chroviewer.com/?scoreIdBL=` :`${BL_REPLAYS_URL}?link=`
-											}${score?.replay}`}
-											on:click={() =>
-												showPreview(
-													`${
-														$configStore.preferences.webPlayer === 'arcviewer'
-															? 'https://allpoland.github.io/ArcViewer/?replayURL='
-															: $configStore.preferences.webPlayer ==='chroviewer' ? `https://chroviewer.com/?scoreIdBL=` :`${BL_REPLAYS_URL}?link=`
-													}${score?.replay}`
-												)}
+											url={replayLink(score?.replay, $configStore.preferences.webPlayer)}
+											on:click={() => showPreview(replayLink(score?.replay, $configStore.preferences.webPlayer))}
 											cls="replay-button-alt"
 											icon="<div class='replay-icon-alt'></div>"
 											title="Replay"

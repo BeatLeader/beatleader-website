@@ -28,6 +28,7 @@ export const BL_REPLAYS_URL = (() => {
 		return 'https://replay.beatleader.com/';
 	}
 })();
+export const BL_REPLAYER_URL = 'https://replayer.beatleader.com/';
 export const BL_ANALYZER_URL = (() => {
 	if (location.host.includes('stage')) {
 		return 'https://stage.analyzer.beatleader.net/';

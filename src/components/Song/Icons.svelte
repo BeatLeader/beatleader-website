@@ -8,8 +8,9 @@
 	import beatSaverSvg from '../../resources/beatsaver.svg';
 	import Button from '../Common/Button.svelte';
 	import Preview from '../Common/Preview.svelte';
+	import {beatLeaderPlayerUrl, openReplay, replayerPreviewLink, isReplayerChoice} from '../../utils/replay-overlay';
 	import {capitalize, decapitalizeFirstLetter} from '../../utils/js';
-	import {BL_ANALYZER_URL, BL_REPLAYS_URL} from '../../network/queues/beatleader/api-queue';
+	import {BL_ANALYZER_URL} from '../../network/queues/beatleader/api-queue';
 	import PinIcon from '../Player/PinIcon.svelte';
 	import ScoreActionButtonsLayout from './ScoreActionButtonsLayout.svelte';
 	import {getNotificationsContext} from 'svelte-notifications';
@@ -38,16 +39,9 @@
 	export let batleRoyale = false;
 
 	const {open, close} = getContext('simple-modal');
-	const showPreview = (e, previewLink) => {
-		if (e.ctrlKey || e.metaKey || window.event.ctrlKey ) {
-			openInBackground(previewLink);
-		} else if (document.body.clientWidth < 800 || $configStore.preferences.linkOption == 'newtab') {
-			window.open(previewLink, '_blank');
-		} else {
-			open(Preview, {previewLink: previewLink});
-		}
-	};
 	const {addNotification} = getNotificationsContext();
+	// map previews (app = false) stay on the web
+	const showPreview = (url, app = true) => openReplay(url, {addNotification, app, preview: previewLink => open(Preview, {previewLink})});
 
 	let hash;
 	let songKey;
@@ -156,9 +150,9 @@
 			}
 		} else {
 			if (replayLink?.length) {
-				return `${BL_REPLAYS_URL}?link=${replayLink}`;
+				return `${beatLeaderPlayerUrl(webPlayer)}?link=${replayLink}`;
 			} else if (scoreId && !attempt) {
-				return `${BL_REPLAYS_URL}?scoreId=${scoreId}`;
+				return `${beatLeaderPlayerUrl(webPlayer)}?scoreId=${scoreId}`;
 			}
 		}
 		return null;
@@ -175,6 +169,8 @@
 	function previewLink(songKey, diffName, charName, mapPreviewer) {
 		if (mapPreviewer == 'chroviewer') {
 			return `https://chroviewer.com/?map=${songKey}`; // cannot determine difficulty index
+		} else if (isReplayerChoice(mapPreviewer)) {
+			return replayerPreviewLink(songKey, diffName, charName);
 		} else {
 			return `https://allpoland.github.io/ArcViewer/?id=${songKey}${diffName ? `&difficulty=${diffName}` : ''}${
 				charName ? `&mode=${charName}` : ''
@@ -182,20 +178,6 @@
 		}
 	}
 
-	function openInBackground(url) {
-		const a = document.createElement('a');
-		a.href = url;
-		a.setAttribute('target', '_blank');
-
-		let evt = new MouseEvent('click', {
-			bubbles: true,
-			cancelable: true,
-			view: window,
-			ctrlKey: true,
-			metaKey: true,
-		});
-		a.dispatchEvent(evt);
-	}
 
 	$: updateIcons(icons);
 	$: updateSongKey(song);
@@ -351,7 +333,7 @@
 			{#if shownIcons.includes('preview')}
 				<Button
 					url={previewUrl}
-					on:click={(e) => showPreview(e, previewUrl)}
+					on:click={() => showPreview(previewUrl, false)}
 					iconFa="fa fa-play-circle"
 					title="Map preview"
 					animated={true}
@@ -362,7 +344,7 @@
 		{#if shownIcons.includes('analyzer') && analyzerUrl && analyzerUrl.length}
 			<Button
 				url={analyzerUrl}
-				on:click={(e) => showPreview(e, analyzerUrl)}
+				on:click={() => showPreview(analyzerUrl)}
 				cls={(altReplay ? 'replay-button-alt' : 'replay-button') + (isPatron($account?.player?.playerInfo?.role) ? '' : ' non-subscribed')}
 				icon="<img src='/assets/analyzer.webp'>"
 				title={'Reeplay analyzer' + (isPatron($account?.player?.playerInfo?.role) ? '' : ' (requires Patreon subscription)')}
@@ -373,7 +355,7 @@
 		{#if shownIcons.includes('replay') && replayUrl && replayUrl.length}
 			<Button
 				url={replayUrl}
-				on:click={(e) => showPreview(e, replayUrl)}
+				on:click={() => showPreview(replayUrl)}
 				cls={altReplay ? 'replay-button-alt' : 'replay-button'}
 				icon="<img src='/assets/{altReplay ? `replays.svg` : `bs-pepe.gif`}'>"
 				title="Replay"
@@ -384,7 +366,7 @@
 		{#if shownIcons.includes('altReplay') && altReplayUrl && altReplayUrl.length}
 			<Button
 				url={altReplayUrl}
-				on:click={(e) => showPreview(e, altReplayUrl)}
+				on:click={() => showPreview(altReplayUrl)}
 				cls={altReplay ? 'replay-button-alt' : 'replay-button'}
 				icon="<img src='/assets/ArcViewerIcon.webp'>"
 				title="Replay"

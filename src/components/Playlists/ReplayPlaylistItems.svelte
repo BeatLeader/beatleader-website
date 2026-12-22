@@ -9,6 +9,7 @@
 	import Pager from '../Common/Pager.svelte';
 	import Spinner from '../Common/Spinner.svelte';
 	import Preview from '../Common/Preview.svelte';
+	import {beatLeaderPlayerUrl, openReplay} from '../../utils/replay-overlay';
 	import PlayerNameWithFlag from '../Common/PlayerNameWithFlag.svelte';
 	import Accuracy from '../Common/PerformanceBadge/Accuracy.svelte';
 	import Difficulty from '../Song/Difficulty.svelte';
@@ -16,7 +17,6 @@
 	import PlaylistVoteCell from './PlaylistVoteCell.svelte';
 	import {playlistTypeIcon} from './icons';
 	import {dateFromUnix, formatDateRelative, getTimeStringColor} from '../../utils/date';
-	import {BL_REPLAYS_URL} from '../../network/queues/beatleader/api-queue';
 	import {configStore} from '../../stores/config';
 	import {playlistAccessId} from '../../stores/playlists';
 	import {droppedElsewhere, isTouchLayout, onlyItems, toDndEntries} from './dnd';
@@ -137,20 +137,16 @@
 			case 'chroviewer':
 				if (replay) return `https://chroviewer.com/?replayUrl=${replay}`;
 				return scoreId ? `https://chroviewer.com/?scoreIdBL=${scoreId}` : null;
-			default:
-				if (playlistId && data?.replayType == 'score' && scoreId) return `${BL_REPLAYS_URL}?playlist=${playlistId}&scoreId=${scoreId}`;
-				if (replay) return `${BL_REPLAYS_URL}?${playlistId ? `playlist=${playlistId}&` : ''}link=${replay}`;
-				return scoreId ? `${BL_REPLAYS_URL}?scoreId=${scoreId}` : null;
+			default: {
+				const base = beatLeaderPlayerUrl(webPlayer);
+				if (playlistId && data?.replayType == 'score' && scoreId) return `${base}?playlist=${playlistId}&scoreId=${scoreId}`;
+				if (replay) return `${base}?${playlistId ? `playlist=${playlistId}&` : ''}link=${replay}`;
+				return scoreId ? `${base}?scoreId=${scoreId}` : null;
+			}
 		}
 	}
 
-	function watch(url) {
-		if (window.event?.ctrlKey || window.event?.metaKey || document.body.clientWidth < 800 || $configStore.preferences.linkOption == 'newtab') {
-			window.open(url, '_blank');
-		} else {
-			open(Preview, {previewLink: url});
-		}
-	}
+	const watch = url => openReplay(url, {addNotification, preview: previewLink => open(Preview, {previewLink})});
 
 	function go(url) {
 		if (url) navigate(url);
