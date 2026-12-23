@@ -11,8 +11,10 @@ export const REPLAYER_PLAYER = 'beatleader';
 export const CLASSIC_PLAYER = 'classic';
 const LEGACY_REPLAYER_PLAYER = 'replayx';
 
+const replayerSupported = !!globalThis.navigator?.gpu;
+
 export const playerChoice = value => (value === LEGACY_REPLAYER_PLAYER ? REPLAYER_PLAYER : value);
-export const isReplayerChoice = value => playerChoice(value) === REPLAYER_PLAYER;
+export const usesReplayer = value => replayerSupported && playerChoice(value) === REPLAYER_PLAYER;
 
 function replayerUrl() {
 	try {
@@ -22,7 +24,7 @@ function replayerUrl() {
 	}
 }
 
-export const beatLeaderPlayerUrl = webPlayer => (webPlayer === CLASSIC_PLAYER ? BL_REPLAYS_URL : replayerUrl());
+export const beatLeaderPlayerUrl = webPlayer => (webPlayer === CLASSIC_PLAYER || !replayerSupported ? BL_REPLAYS_URL : replayerUrl());
 
 export function replayerPreviewLink(songKey, diffName, charName) {
 	const p = new URLSearchParams({id: songKey});
@@ -74,7 +76,7 @@ function targetOf(url) {
 }
 
 function openReplayOverlay(url) {
-	const target = url.startsWith(replayerUrl()) ? targetOf(url) : null;
+	const target = replayerSupported && url.startsWith(replayerUrl()) ? targetOf(url) : null;
 	if (!target) return false;
 	try {
 		overlay ??= createOverlay();

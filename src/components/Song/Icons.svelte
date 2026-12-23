@@ -8,7 +8,7 @@
 	import beatSaverSvg from '../../resources/beatsaver.svg';
 	import Button from '../Common/Button.svelte';
 	import Preview from '../Common/Preview.svelte';
-	import {beatLeaderPlayerUrl, openReplay, replayerPreviewLink, isReplayerChoice} from '../../utils/replay-overlay';
+	import {beatLeaderPlayerUrl, openReplay, replayerPreviewLink, usesReplayer} from '../../utils/replay-overlay';
 	import {capitalize, decapitalizeFirstLetter} from '../../utils/js';
 	import {BL_ANALYZER_URL} from '../../network/queues/beatleader/api-queue';
 	import PinIcon from '../Player/PinIcon.svelte';
@@ -169,7 +169,7 @@
 	function previewLink(songKey, diffName, charName, mapPreviewer) {
 		if (mapPreviewer == 'chroviewer') {
 			return `https://chroviewer.com/?map=${songKey}`; // cannot determine difficulty index
-		} else if (isReplayerChoice(mapPreviewer)) {
+		} else if (usesReplayer(mapPreviewer)) {
 			return replayerPreviewLink(songKey, diffName, charName);
 		} else {
 			return `https://allpoland.github.io/ArcViewer/?id=${songKey}${diffName ? `&difficulty=${diffName}` : ''}${

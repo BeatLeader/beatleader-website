@@ -251,6 +251,7 @@
 	a.button {
 		display: inline-flex;
 		align-items: center;
+		-webkit-touch-callout: default;
 	}
 
 	.button {
