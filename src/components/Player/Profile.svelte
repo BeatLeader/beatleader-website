@@ -427,7 +427,7 @@
 			{/if}
 		</div>
 
-		<div class="rank-and-stats-cell" class:with-roles={rolesShown}>
+		<div class="rank-and-stats-cell" class:with-roles={rolesShown} class:dialog-open={zIndex}>
 			{#if editError}
 				<Error error={editError} />
 			{/if}
@@ -518,6 +518,10 @@
 		grid-gap: 0em;
 		flex-grow: 1;
 		align-self: center;
+	}
+
+	.rank-and-stats-cell.dialog-open {
+		z-index: 6;
 	}
 
 	.with-roles {
