@@ -232,7 +232,12 @@
 						<Button {...ICON_BUTTON} iconFa="fas fa-user-plus" title="Share: who can open it" on:click={onShare} />
 					{/if}
 					{#if preset.canEdit}
-						<Button {...ICON_BUTTON} iconFa="fas fa-pen" title="Edit" disabled={busy} on:click={onEdit} />
+						<Button
+							{...ICON_BUTTON}
+							iconFa="fas fa-pen"
+							title={preset.moderatorEdit ? 'Edit as a moderator' : 'Edit'}
+							disabled={busy}
+							on:click={onEdit} />
 					{/if}
 					{#if preset.canManage || preset.canModerate}
 						<Button

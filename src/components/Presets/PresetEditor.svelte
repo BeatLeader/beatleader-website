@@ -61,7 +61,7 @@
 	let replaceTarget = null;
 
 	loadModerationInfo()
-		.then(info => (restriction = myRestriction(info, RESTRICTION_POST_PRESETS)))
+		.then(info => (restriction = preset?.moderatorEdit ? null : myRestriction(info, RESTRICTION_POST_PRESETS)))
 		.catch(() => {});
 
 	$: visibilityOption = presetVisibilities.find(option => option.value === visibility) ?? presetVisibilities[0];
@@ -331,6 +331,12 @@
 	on:dragover|preventDefault={() => (dragOver = true)}
 	on:dragleave={e => !e.currentTarget.contains(e.relatedTarget) && (dragOver = false)}
 	on:drop|preventDefault={onDrop}>
+	{#if editing && preset?.moderatorEdit}
+		<div class="editor-moderating">
+			<i class="fas fa-user-shield"></i>
+			<span>You're editing {preset.owner.name}'s preset as a moderator, the changes go to the moderation log.</span>
+		</div>
+	{/if}
 	{#if restriction}
 		<div class="editor-restricted">
 			<i class="fas fa-user-lock"></i>
@@ -918,7 +924,8 @@
 		display: none;
 	}
 
-	.editor-restricted {
+	.editor-restricted,
+	.editor-moderating {
 		display: flex;
 		align-items: center;
 		gap: 0.6em;
@@ -926,5 +933,10 @@
 		border: 1px solid #c0392b;
 		border-radius: 8px;
 		background: #c0392b40;
+	}
+
+	.editor-moderating {
+		border-color: var(--beatleader-primary);
+		background: color-mix(in srgb, var(--beatleader-primary) 25%, transparent);
 	}
 </style>
